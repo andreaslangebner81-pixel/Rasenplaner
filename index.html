@@ -1925,7 +1925,14 @@
           if (d.soil_ch4) { setVal("s_ba_pct", d.soil_ch4.soilmoisture?.value); setVal("s_ba_ad", d.soil_ch4.ad?.value); }
           if (d.soil_ch5) { setVal("s_ah_pct", d.soil_ch5.soilmoisture?.value); setVal("s_ah_ad", d.soil_ch5.ad?.value); }
 
-          if (d.temp_and_humidity_ch1?.temperature) setVal("s_soil_temp", fToC(d.temp_and_humidity_ch1.temperature.value));
+          const soilTempRaw =
+  d.temp_ch1?.temperature?.value ??
+  d.temp_and_humidity_ch1?.temperature?.value ??
+  d.soil_ch1?.temperature?.value;
+if (soilTempRaw !== undefined && soilTempRaw !== null) {
+  setVal("s_soil_temp", fToC(soilTempRaw));
+}
+
           if (d.outdoor?.temperature) setVal("s_out_temp", fToC(d.outdoor.temperature.value));
           if (d.outdoor?.humidity) setVal("s_humidity", d.outdoor.humidity.value);
           if (d.rainfall?.daily) setVal("s_rain_today", inToMm(d.rainfall.daily.value));
