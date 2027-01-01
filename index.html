@@ -77,16 +77,16 @@
             <select id="editTaskCategory" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500">
               <option value="Granulat">Granulat</option>
               <option value="Flüssig">Flüssigdünger / Tankmix</option>
-              <option value="Bodenbundle">Bodenbundle</option>
               <option value="Biologie">Biologie</option>
-              <option value="Moos">LERAVA Moss-Stop</option>
-              <option value="Frost">Bottos Frost</option>
               <option value="Pflege">Pflege / Sonstiges</option>
             </select>
           </div>
           <div>
             <label for="editTaskTitle" class="block text-xs font-semibold text-slate-400 mb-1">Titel / Maßnahme (anklicken für Liste)</label>
-            <input type="text" id="editTaskTitle" list="editTaskTitleList" placeholder="Klicken oder eingeben..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-turf-500" />
+            <div class="relative flex items-center">
+              <input type="text" id="editTaskTitle" list="editTaskTitleList" placeholder="Klicken oder eingeben..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white pl-3 pr-9 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-turf-500" />
+              <button type="button" id="btnClearTaskTitle" title="Eingabe leeren & Liste neu anzeigen" aria-label="Titel leeren" class="absolute right-2 px-1.5 py-0.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-700 transition cursor-pointer">✕</button>
+            </div>
             <datalist id="editTaskTitleList"></datalist>
           </div>
         </div>
@@ -218,113 +218,93 @@
     <!-- 7 Tabs -->
     <nav aria-label="Bereiche" class="flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded-2xl border border-slate-800">
       <button type="button" data-tab="calendar" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 text-white shadow-sm transition cursor-pointer">1. Kalender 2027</button>
-      <button type="button" data-tab="granules" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">2. Granulat-Spoonfeeding &amp; NPK</button>
+      <button type="button" data-tab="granules" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">2. Granulat-Spoonfeeding</button>
       <button type="button" data-tab="liquids" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">3. Flüssig, Tankmix &amp; Biologie</button>
       <button type="button" data-tab="inventory" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">4. Lager &amp; Produkte</button>
-      <button type="button" data-tab="charts" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">5. Diagramm &amp; Verhältnisse</button>
-      <button type="button" data-tab="gemini" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">6. Für Gemini kopieren</button>
+      <button type="button" data-tab="charts" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">5. Zahlen, Diagramm &amp; Verhältnisse</button>
+      <button type="button" data-tab="gemini" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">6. Daten in Zwischenablage kopieren</button>
       <button type="button" data-tab="weather" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">7. Ecowitt &amp; 5-Tage-Wetter</button>
       <button type="button" data-tab="docs" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">8. 📁 Ordner: Sanden &amp; Notizen</button>
+      <button type="button" data-tab="soiltest" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">9. 🧪 Bodenprobe</button>
     </nav>
 
     <!-- ========================================================= -->
-    <!-- TAB 1: KALENDER 2027                                      -->
+    <!-- TAB 1: KALENDER 2027 (GTS + 12-Monats-Ansicht + Tabelle)  -->
     <!-- ========================================================= -->
     <section id="tab-calendar" class="tab-panel space-y-5">
-      <!-- Dynamischer GTS-Zähler ab 01.01.2027 -->
+      <!-- GTS-Zähler -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-bold text-white">Grünlandtemperatursumme (GTS) ab 01.01.2027</h2>
-          <button type="button" id="btnGtsReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition cursor-pointer">↻ GTS-Zähler auf 0</button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div>
-            <label for="gtsStartDate" class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum von</label>
-            <input type="date" id="gtsStartDate" value="2027-01-01" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+            <h2 class="text-base sm:text-lg font-bold text-white">Grünlandtemperatursumme (GTS)</h2>
+            <p id="gtsDaysLabel" class="text-xs text-slate-400">Ab 01.01.2027 · 0 Tage</p>
           </div>
-          <div>
-            <label for="gtsEndDate" class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum bis</label>
-            <input type="date" id="gtsEndDate" value="2027-03-31" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500" />
-          </div>
-          <div>
-            <label for="gtsTargetInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Zielmarke (°GTS)</label>
-            <input type="number" id="gtsTargetInput" min="1" step="1" value="130" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm font-semibold tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
-          </div>
-          <div>
-            <label for="gtsTempInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Tagesmittel (°C) für „bis“</label>
-            <input type="number" id="gtsTempInput" step="0.1" placeholder="z. B. 6.5" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
-          </div>
-          <div class="flex items-end">
-            <button type="button" id="btnGtsAdd" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">+ Tageswert addieren</button>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5 text-slate-400">Start <input type="date" id="gtsStartDate" class="rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs" /></label>
+            <label class="flex items-center gap-1.5 text-slate-400">Bis <input type="date" id="gtsEndDate" class="rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs" /></label>
+            <label class="flex items-center gap-1.5 text-slate-400">Ziel <input type="number" id="gtsTargetInput" class="w-16 rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs tabular-nums" /></label>
           </div>
         </div>
         <div id="gtsStatusBanner" class="rounded-xl bg-sky-950/50 border border-sky-800/70 text-sky-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold">
           ⏳ Noch 130,0 °GTS bis 130: Zielmarke für nachhaltigen Wachstumsstart.
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-            <div class="text-slate-400">Zählzeitraum</div>
-            <div id="gtsDaysLabel" class="font-bold text-white mt-0.5 tabular-nums">Ab 01.01.2027 · 0 Tage</div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
+            <div class="text-slate-400">Gewichtete GTS</div>
+            <div id="gtsWeightedValue" class="text-base font-extrabold text-white tabular-nums mt-0.5">0,0 °GTS</div>
           </div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-            <div class="text-slate-400">GTS (gewichtet)</div>
-            <div id="gtsWeightedValue" class="font-extrabold text-turf-400 mt-0.5 tabular-nums">0,0 °GTS</div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
+            <div class="text-slate-400">Rohsumme (&gt; 0 °C)</div>
+            <div id="gtsRawValue" class="text-base font-extrabold text-slate-200 tabular-nums mt-0.5">0,0 °C</div>
           </div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
-            <div class="text-slate-400">Ungewichtet (&gt; 0 °C)</div>
-            <div id="gtsRawValue" class="font-bold text-white mt-0.5 tabular-nums">0,0 °C</div>
-          </div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5">
             <div class="text-slate-400">Letzter Eintrag</div>
-            <div id="gtsLastEntry" class="font-bold text-white mt-0.5 tabular-nums">—</div>
+            <div id="gtsLastEntry" class="text-sm font-bold text-slate-300 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5 flex items-center gap-1.5">
+            <input type="number" step="0.1" id="gtsTempInput" placeholder="Ø °C" class="w-full rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs tabular-nums" />
+            <button type="button" id="btnGtsFromEco" title="Aktuelle Ecowitt-Außentemperatur übernehmen" class="px-2 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold whitespace-nowrap cursor-pointer">🌡️ Außen</button>
+            <button type="button" id="btnGtsAdd" title="Tageswert bestätigen und zur GTS zählen" class="px-2.5 py-1 rounded-lg bg-turf-600 hover:bg-turf-500 text-white font-bold whitespace-nowrap cursor-pointer">✓ Zählen</button>
+            <button type="button" id="btnGtsReset" title="GTS zurücksetzen" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-300 hover:text-white font-bold cursor-pointer">↺</button>
           </div>
         </div>
       </div>
 
-      <!-- Visueller 12-Monats-Kalender (Jan–Dez 2027) -->
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-white">12-Monats-Kalender 2027</h2>
-            <p class="text-xs text-slate-400">Klicke auf einen <strong>Tag (+ Neu)</strong>, um einen neuen Dünger/Termin einzutragen, oder auf einen bestehenden Termin für Details &amp; Mischrezept.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="btnPrevMonth" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">←</button>
-            <span id="calMonthLabel" class="text-sm font-bold text-white min-w-[125px] text-center">Januar 2027</span>
-            <button type="button" id="btnNextMonth" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">→</button>
-          </div>
+      <!-- Filterleiste -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3.5 sm:p-4 flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnPrevMonth" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">←</button>
+          <span id="calMonthLabel" class="min-w-[110px] text-center text-sm font-bold text-white">Januar 2027</span>
+          <button type="button" id="btnNextMonth" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">→</button>
         </div>
-        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 pt-1">
+        <select id="filterMonth" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500">
+          <option value="all">Alle Monate</option>
+          <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
+          <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option>
+          <option value="7">Juli</option><option value="8">August</option><option value="9">September</option>
+          <option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
+        </select>
+        <select id="filterCategory" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500">
+          <option value="all">Alle Kategorien</option>
+          <option value="Granulat">Granulat</option>
+          <option value="Flüssig">Flüssigdünger / Tankmix</option>
+          <option value="Biologie">Biologie</option>
+          <option value="Pflege">Pflege / Sonstiges</option>
+        </select>
+        <input type="text" id="filterSearch" placeholder="Suchen (z. B. Primo, ASS 26)..."
+          class="flex-1 min-w-[180px] rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+      </div>
+
+      <!-- Monatsgrid -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-3 sm:p-4">
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 mb-2">
           <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
         </div>
-        <div id="monthGrid" class="grid grid-cols-7 gap-1.5"></div>
+        <div id="monthGrid" class="grid grid-cols-7 gap-1"></div>
       </div>
 
-      <!-- Synchronisierte Jahrestabelle -->
+      <!-- Jahrestabelle -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-slate-800">
-          <h3 class="text-sm sm:text-base font-bold text-white">Alle Termine 2027 (Jahrestabelle)</h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="filterMonth" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-turf-500">
-              <option value="all">Alle Monate (Jan–Dez)</option>
-              <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
-              <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option>
-              <option value="7">Juli</option><option value="8">August</option><option value="9">September</option>
-              <option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
-            </select>
-            <select id="filterCategory" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-turf-500">
-              <option value="all">Alle Kategorien</option>
-              <option value="Granulat">Granulat</option>
-              <option value="Flüssig">Flüssigdünger / Tankmix</option>
-              <option value="Bodenbundle">Bodenbundle</option>
-              <option value="Biologie">Biologie</option>
-              <option value="Moos">LERAVA Moss-Stop</option>
-              <option value="Frost">Bottos Frost</option>
-              <option value="Pflege">Pflege / Sonstiges</option>
-            </select>
-            <input type="text" id="filterSearch" placeholder="Suche..." class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-turf-500" />
-          </div>
-        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -332,7 +312,7 @@
                 <th class="py-2.5 px-3 w-12 text-center">OK</th>
                 <th class="py-2.5 px-3">Datum / Zeitfenster</th>
                 <th class="py-2.5 px-3">Kategorie</th>
-                <th class="py-2.5 px-3">Maßnahme / Produkt</th>
+                <th class="py-2.5 px-3">Produkt / Maßnahme (klickbar)</th>
                 <th class="py-2.5 px-3">Hinweis</th>
               </tr>
             </thead>
@@ -343,74 +323,20 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 2: GRANULAT-SPOONFEEDING & NPK                        -->
+    <!-- TAB 2: GRANULAT-SPOONFEEDING (wie Flüssig aufgebaut)      -->
     <!-- ========================================================= -->
     <section id="tab-granules" class="tab-panel hidden space-y-5">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-bold text-white">Granulat-Spoonfeeding &amp; NPK-Bilanz</h2>
-            <p class="text-xs sm:text-sm text-slate-400">Max. 15 g/m² pro Gabe · 70% Quarzsand / 30% Rasenerde</p>
+            <h2 class="text-lg font-bold text-white">Granulat-Spoonfeeding (Übersicht &amp; Einzeltabelle 2027)</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Oben die kompakte Übersicht der 4 Granulat-Dünger, unten alle Einzeltermine (klickbar für Mischrezept &amp; Status).</p>
           </div>
           <span class="px-3 py-1 rounded-xl text-xs font-semibold bg-amber-950/60 text-amber-300 border border-amber-800/70">Regel: ≤ 15 g/m²</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-turf-800/60 bg-turf-950/30 p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-bold text-turf-200">Sonne &amp; Halbschatten</h3>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-turf-900 text-turf-200">21 m²</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">N</div>
-                <div class="text-base font-extrabold tabular-nums text-white">21,84 g/m²</div>
-              </div>
-              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">P₂O₅</div>
-                <div class="text-base font-extrabold tabular-nums text-white">0,72 g/m²</div>
-              </div>
-              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">K₂O</div>
-                <div class="text-base font-extrabold tabular-nums text-white">23,73 g/m²</div>
-              </div>
-            </div>
-            <div class="flex justify-between text-xs text-slate-300"><span>N : K₂O Verhältnis</span><strong class="tabular-nums">1 : 1,09</strong></div>
-          </div>
-
-          <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-bold text-white">Vollschatten (<em>Poa supina</em>)</h3>
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200">10 m²</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">N</div>
-                <div class="text-base font-extrabold tabular-nums text-white">14,68 g/m²</div>
-              </div>
-              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">P₂O₅</div>
-                <div class="text-base font-extrabold tabular-nums text-white">0,48 g/m²</div>
-              </div>
-              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
-                <div class="text-[11px] text-slate-400">K₂O</div>
-                <div class="text-base font-extrabold tabular-nums text-white">18,93 g/m²</div>
-              </div>
-            </div>
-            <div class="flex justify-between text-xs text-slate-300"><span>N : K₂O Verhältnis</span><strong class="tabular-nums">1 : 1,29</strong></div>
-          </div>
-        </div>
-
-        <!-- 2 Zonen-Gruppen NPK-Diagramm in g/m² -->
-        <div class="pt-3 border-t border-slate-800 space-y-2">
-          <h3 class="text-sm font-bold text-white">NPK-Verhältnis nach Zonen (in g/m²)</h3>
-          <div class="w-full h-56 rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-            <canvas id="chartNpkOverviewTab2" class="w-full h-full block"></canvas>
-          </div>
-        </div>
-
-        <!-- Die 4 Granulat-Dünger -->
-        <div class="overflow-x-auto pt-2">
+        <!-- Die 4 Granulat-Dünger (kompakte Übersicht) -->
+        <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
@@ -430,6 +356,24 @@
           </table>
         </div>
       </div>
+
+      <!-- Einzeltabelle aller Granulat-Termine (identisch zu Tab 3) -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="py-2.5 px-3 w-12 text-center">OK</th>
+                <th class="py-2.5 px-3">Datum / Zeitfenster</th>
+                <th class="py-2.5 px-3">Kategorie</th>
+                <th class="py-2.5 px-3">Produkt / Maßnahme (klickbar)</th>
+                <th class="py-2.5 px-3">Hinweis</th>
+              </tr>
+            </thead>
+            <tbody id="granuleTableBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
@@ -437,35 +381,36 @@
     <!-- ========================================================= -->
     <section id="tab-liquids" class="tab-panel hidden space-y-5">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-4">
-        <div>
-          <h2 class="text-lg font-bold text-white">Flüssig, Tankmix &amp; Biologie (Übersicht &amp; Einzeltabelle 2027)</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Oben die kompakte Übersicht wie bei den Granulatdüngern, unten alle Einzeltermine (klickbar für Mischrezept).</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Flüssig, Tankmix &amp; Biologie (Übersicht &amp; Einzeltabelle 2027)</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Oben die kompakte Übersicht aller Flüssig-Programme, unten alle Einzeltermine (klickbar für Mischrezept &amp; Status).</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl text-xs font-semibold bg-sky-950/60 text-sky-300 border border-sky-800/70">Getrennte Spritzgänge</span>
         </div>
 
-        <!-- Übersichtstabelle wie bei Granulat-Düngern -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
-                <th class="py-2.5 px-3">Flüssig- / Bio-Produkt</th>
-                <th class="py-2.5 px-3">Analyse / Wirkung</th>
+                <th class="py-2.5 px-3">Programm / Produkt</th>
+                <th class="py-2.5 px-3">Takt</th>
                 <th class="py-2.5 px-3">Gaben / Jahr</th>
-                <th class="py-2.5 px-3">Dosierung (31 m²)</th>
-                <th class="py-2.5 px-3">Einsatzzeitraum</th>
+                <th class="py-2.5 px-3">Hinweis</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800/80">
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Primo Maxx II</td><td class="py-2.5 px-3">Wachstumsregler</td><td class="py-2.5 px-3">8×</td><td class="py-2.5 px-3">2,0 ml S/HS · 0,8 ml VS (3 l H₂O)</td><td class="py-2.5 px-3 text-slate-400">März – Sept.</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos Si-Strong</td><td class="py-2.5 px-3">0-0-12 + Silizium</td><td class="py-2.5 px-3">9×</td><td class="py-2.5 px-3">2/3 S/HS · 1/3 VS (2,5–3 l H₂O)</td><td class="py-2.5 px-3 text-slate-400">April – Okt.</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Bodenbundle</td><td class="py-2.5 px-3">Humus · Fulvo · Fe · Water X</td><td class="py-2.5 px-3">8×</td><td class="py-2.5 px-3">31 ml / 15,5 ml / 15,5 ml / 15,5 ml</td><td class="py-2.5 px-3 text-slate-400">März – Okt. (mtl.)</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">LERAVA Moss-Stop</td><td class="py-2.5 px-3">Moos-Management (flüssig)</td><td class="py-2.5 px-3">5×</td><td class="py-2.5 px-3">0,5 ml/m² (ca. 6–13 ml ges.)</td><td class="py-2.5 px-3 text-slate-400">April – Okt. (6-Wo.-Takt)</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Tryko Plus (+ EM)</td><td class="py-2.5 px-3">Biologie / Trichoderma</td><td class="py-2.5 px-3">2×</td><td class="py-2.5 px-3">10 ml + ~30 ml EM (solo)</td><td class="py-2.5 px-3 text-slate-400">Mai &amp; August</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Myko Power (+ EM)</td><td class="py-2.5 px-3">Biologie / Mykorrhiza</td><td class="py-2.5 px-3">2×</td><td class="py-2.5 px-3">12,5 ml + ~30 ml EM (solo)</td><td class="py-2.5 px-3 text-slate-400">Juni &amp; September</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos Frost</td><td class="py-2.5 px-3">0-0-15 (Kälteschutz)</td><td class="py-2.5 px-3">2×</td><td class="py-2.5 px-3">2/3 S/HS · 1/3 VS (0–8 °C)</td><td class="py-2.5 px-3 text-slate-400">März &amp; November</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Bodenbundle (LiqHumus · Fulvagra · HuminIron · Water X)</td><td class="py-2.5 px-3">Monatlich</td><td class="py-2.5 px-3">8×</td><td class="py-2.5 px-3 text-slate-400">31 l Wasser, gut einwässern</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Primo Maxx II (Wuchsregler)</td><td class="py-2.5 px-3">ca. alle 3 Wochen</td><td class="py-2.5 px-3">8×</td><td class="py-2.5 px-3 text-slate-400">2,0 ml S/HS · 0,8 ml VS</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos Si-Strong (0-0-12)</td><td class="py-2.5 px-3">Eigener Spritzgang</td><td class="py-2.5 px-3">9×</td><td class="py-2.5 px-3 text-slate-400">Getrennt von Primo Maxx II</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">LERAVA Moss-Stop (flüssig)</td><td class="py-2.5 px-3">Alle 6 Wochen</td><td class="py-2.5 px-3">5×</td><td class="py-2.5 px-3 text-slate-400">Versetzt zum Bodenbundle</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos Frost (0-0-15)</td><td class="py-2.5 px-3">Frühjahr &amp; Spätherbst</td><td class="py-2.5 px-3">2×</td><td class="py-2.5 px-3 text-slate-400">Bei 0–8 °C ausbringen</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Biologie (Tryko Plus &amp; Myko Power + EM)</td><td class="py-2.5 px-3">Solo einwässern</td><td class="py-2.5 px-3">4×</td><td class="py-2.5 px-3 text-slate-400">≥ 14 Tage Puffer nach Dünger</td></tr>
             </tbody>
           </table>
         </div>
       </div>
+
       <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -489,74 +434,125 @@
     <!-- ========================================================= -->
     <section id="tab-inventory" class="tab-panel hidden space-y-5">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
-        <h2 class="text-lg font-bold text-white">Lager &amp; vorhandene Produkte</h2>
+        <div>
+          <h2 class="text-lg font-bold text-white">Lager &amp; Produkte</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Kompakte Übersicht aller Granulat- und Flüssigprodukte für die Saison 2027. Den editierbaren Bestand findest du auch in Tab 6 („Daten in Zwischenablage kopieren“).</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="rounded-2xl border border-amber-800/60 bg-amber-950/20 p-4 space-y-2">
+            <h3 class="font-bold text-amber-300">Granulatdünger</h3>
+            <ul class="list-disc pl-5 space-y-1 text-slate-200">
+              <li><strong>Eurogreen ProGreen P56</strong> (16-0-16)</li>
+              <li><strong>ASS 26</strong> (26-0-0 + 13% S)</li>
+              <li><strong>DCM Aqua Balance</strong> (9-3-12)</li>
+              <li><strong>Eurogreen High-K P56</strong> (12-0-25)</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl border border-sky-800/60 bg-sky-950/20 p-4 space-y-2">
+            <h3 class="font-bold text-sky-300">Flüssigdünger, Tankmix &amp; Biologie</h3>
+            <ul class="list-disc pl-5 space-y-1 text-slate-200">
+              <li><strong>Primo Maxx II</strong> (Wuchsregler)</li>
+              <li><strong>Bottos Si-Strong</strong> (0-0-12)</li>
+              <li><strong>Bottos Frost</strong> (0-0-15)</li>
+              <li><strong>Bodenbundle:</strong> LiqHumus 18, Fulvagra 25, HuminIron Fe, Water X</li>
+              <li><strong>LERAVA Moss-Stop</strong> (flüssig)</li>
+              <li><strong>Tryko Plus &amp; Myko Power</strong> (+ EM)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: ZAHLEN, DIAGRAMM & VERHÄLTNISSE                    -->
+    <!-- ========================================================= -->
+    <section id="tab-charts" class="tab-panel hidden space-y-5">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Zahlen, Diagramm &amp; Verhältnisse (Granulat-Bilanz 2027)</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Jährliche Nährstoffmengen in g/m² sowie das Verhältnis von Stickstoff zu Kalium (N : K₂O) – getrennt nach beiden Zonen.</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl text-xs font-semibold bg-turf-950/60 text-turf-300 border border-turf-800/70">Einheit: g/m² pro Jahr</span>
+        </div>
+
+        <!-- Kompakte Zahlen-Übersicht -->
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
-                <th class="py-2.5 px-3">Marke / Kategorie</th>
-                <th class="py-2.5 px-3">Produkt</th>
-                <th class="py-2.5 px-3">Rolle im Rasenplaner 2027</th>
-                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Zone</th>
+                <th class="py-2.5 px-3 text-right">Fläche</th>
+                <th class="py-2.5 px-3 text-right">Stickstoff (N)</th>
+                <th class="py-2.5 px-3 text-right">Phosphor (P₂O₅)</th>
+                <th class="py-2.5 px-3 text-right">Kalium (K₂O)</th>
+                <th class="py-2.5 px-3 text-right">Verhältnis N : K₂O</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-800/80">
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen</td><td class="py-2.5 px-3">ProGreen P56 (16-0-16)</td><td class="py-2.5 px-3 text-slate-400">Frühjahrs- &amp; Aufbaudünger (4×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">ASS 26</td><td class="py-2.5 px-3">Ammoniumsulfatsalpeter (26-0-0 + 13% S)</td><td class="py-2.5 px-3 text-slate-400">N/S-Impuls vor dem Hochsommer</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">DCM</td><td class="py-2.5 px-3">Aqua Balance (9-3-12)</td><td class="py-2.5 px-3 text-slate-400">Sommer-Spoonfeeding inkl. 3% P₂O₅ (2×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen</td><td class="py-2.5 px-3">High-K P56 (12-0-25)</td><td class="py-2.5 px-3 text-slate-400">Herbst-/Kalium-Aufbau (3× bis ~25.10.)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Syngenta</td><td class="py-2.5 px-3">Primo Maxx II</td><td class="py-2.5 px-3 text-slate-400">Wachstumsregler (8×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos</td><td class="py-2.5 px-3">Si-Strong (0-0-12)</td><td class="py-2.5 px-3 text-slate-400">Silizium &amp; Kalium (9×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos</td><td class="py-2.5 px-3">Frost (0-0-15)</td><td class="py-2.5 px-3 text-slate-400">Kälte- &amp; Winterschutz (2×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">HuminTech / Bottos</td><td class="py-2.5 px-3">LiqHumus 18 · Fulvagra 25 · HuminIron Fe · Water X</td><td class="py-2.5 px-3 text-slate-400">Monatliches Bodenbundle (8×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">LERAVA</td><td class="py-2.5 px-3">Moss-Stop (flüssig)</td><td class="py-2.5 px-3 text-slate-400">Moos-Management (5×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
-              <tr><td class="py-2.5 px-3 font-semibold text-white">Biologie</td><td class="py-2.5 px-3">Tryko Plus · Myko Power (+ EM)</td><td class="py-2.5 px-3 text-slate-400">Bodeninokula (je 2×/Jahr)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+            <tbody class="divide-y divide-slate-800/80 tabular-nums">
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-white">Sonne &amp; Halbschatten (S/HS)</td>
+                <td class="py-2.5 px-3 text-right text-slate-300">21 m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-turf-400">21,84 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-amber-400">0,72 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-sky-400">23,73 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-white">1 : 1,09</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-semibold text-white">Vollschatten / <em>Poa supina</em> (VS)</td>
+                <td class="py-2.5 px-3 text-right text-slate-300">10 m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-turf-400">14,68 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-amber-400">0,48 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-sky-400">18,93 g/m²</td>
+                <td class="py-2.5 px-3 text-right font-bold text-white">1 : 1,29</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
-    </section>
 
-    <!-- ========================================================= -->
-    <!-- TAB 5: DIAGRAMM & VERHÄLTNISSE (NUR g/m²)                 -->
-    <!-- ========================================================= -->
-    <section id="tab-charts" class="tab-panel hidden space-y-5">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
-        <div>
-          <h2 class="text-lg font-bold text-white">NPK-Diagramme (übersichtlich in g/m²)</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Getrennte Darstellung der Granulat-Nährstoffe für Sonne &amp; Halbschatten (21 m²) und Vollschatten (10 m²) ohne Gesamtgramm.</p>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-turf-800/60 bg-slate-950/70 p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-turf-200">Sonne &amp; Halbschatten (21 m²)</h3>
-              <span class="text-xs font-bold text-turf-400 tabular-nums">N : K₂O = 1 : 1,09</span>
+      <!-- Zwei Diagramme nebeneinander -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-white">Sonne &amp; Halbschatten</h3>
+              <p class="text-[11px] text-slate-400">21 m² · N : K₂O = 1 : 1,09</p>
             </div>
-            <div class="w-full h-64"><canvas id="chartNpkShs" class="w-full h-full block"></canvas></div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-turf-950 text-turf-300 border border-turf-800/70">S/HS</span>
           </div>
-          <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-white">Vollschatten (10 m²)</h3>
-              <span class="text-xs font-bold text-slate-300 tabular-nums">N : K₂O = 1 : 1,29</span>
+          <div class="w-full h-56 sm:h-64 relative">
+            <canvas id="chartNpkShs" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-white">Vollschatten (<em>Poa supina</em>)</h3>
+              <p class="text-[11px] text-slate-400">10 m² · N : K₂O = 1 : 1,29</p>
             </div>
-            <div class="w-full h-64"><canvas id="chartNpkVs" class="w-full h-full block"></canvas></div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">VS</span>
+          </div>
+          <div class="w-full h-56 sm:h-64 relative">
+            <canvas id="chartNpkVs" class="w-full h-full block"></canvas>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 6: FÜR GEMINI KOPIEREN                                -->
+    <!-- TAB 6: DATEN IN ZWISCHENABLAGE KOPIEREN                   -->
     <!-- ========================================================= -->
     <section id="tab-gemini" class="tab-panel hidden space-y-5">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-white">Für Gemini kopieren</h2>
-            <p class="text-xs sm:text-sm text-slate-400">Kein API-Key nötig: Wähle die gewünschten Bereiche und kopiere sie mit 1 Klick in die Gemini-App.</p>
+            <h2 class="text-lg font-bold text-white">Daten in Zwischenablage kopieren</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Wähle die gewünschten Bereiche und kopiere sie mit 1 Klick in die Zwischenablage.</p>
           </div>
           <button type="button" id="btnCopyForGemini" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white shadow-sm transition cursor-pointer">
-            Für Gemini kopieren
+            Daten in Zwischenablage kopieren
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm">
@@ -569,6 +565,7 @@
           <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiStockGranules" class="gemini-opt w-4 h-4 rounded text-amber-500" /><span>Bestand: Granulatdünger</span></label>
           <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiStockLiquids" class="gemini-opt w-4 h-4 rounded text-sky-500" /><span>Bestand: Flüssigdünger</span></label>
           <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiCutHeight" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>Aktuelle Schnitthöhen (mm)</span></label>
+          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiSoilTest" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>Bodenprobe &amp; Laborwerte</span></label>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
@@ -583,7 +580,7 @@
         <textarea id="geminiCopyPreview" readonly rows="12" class="w-full rounded-2xl border border-slate-800 bg-slate-950 p-4 text-xs sm:text-sm font-mono text-slate-200 focus:outline-none"></textarea>
         <div class="flex justify-end pt-1">
           <button type="button" id="btnCopyForGeminiBottom" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white shadow-sm transition cursor-pointer">
-            📋 Text jetzt für Gemini kopieren
+            📋 Daten in Zwischenablage kopieren
           </button>
         </div>
       </div>
@@ -775,6 +772,12 @@
             </div>
           </div>
         </div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-300 space-y-1">
+          <div class="font-bold text-turf-300">💡 Praxis-Tipp (leichtes Topdressing vs. Ausbesserung)</div>
+          <p><strong>Monatliches Topdressing (Standard):</strong> 0,8 l/m² (S/HS) &amp; 0,4 l/m² (VS) – das Gras wächst sofort wieder durch.</p>
+          <p><strong>Stärkere Ausbesserung (1–2× pro Jahr, z. B. nach Aerifizieren):</strong> 2–4 l/m² (S/HS) &amp; 1–2 l/m² (VS) zum Ausgleichen von Bodenwellen.</p>
+        </div>
       </div>
 
       <!-- Pflege-Regeln & Schnitthöhen -->
@@ -831,6 +834,61 @@
       </div>
     </section>
 
+    <!-- ========================================================= -->
+    <!-- TAB 9: BODENPROBE                                         -->
+    <!-- ========================================================= -->
+    <section id="tab-soiltest" class="tab-panel hidden space-y-5">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-white">Bodenprobe &amp; Laborwerte</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Trage die Kernwerte ein und kopiere den Text aus deiner Bodenproben-PDF einfach unten rein. Alles wird lokal gespeichert.</p>
+          </div>
+          <span class="text-xs font-semibold text-turf-400">Auto-Speicherung aktiv</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label for="soilTestDate" class="block font-semibold text-slate-400 mb-1">Datum der Probe</label>
+            <input type="date" id="soilTestDate" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="soilTestLab" class="block font-semibold text-slate-400 mb-1">Labor / Anbieter</label>
+            <input type="text" id="soilTestLab" placeholder="z. B. Raiffeisen-Labor" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="soilTestPh" class="block font-semibold text-slate-400 mb-1">pH-Wert</label>
+            <input type="text" id="soilTestPh" placeholder="z. B. 6,4" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="soilTestHumus" class="block font-semibold text-slate-400 mb-1">Humus / Organische Substanz</label>
+            <input type="text" id="soilTestHumus" placeholder="z. B. 3,2 %" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label for="soilTestP" class="block font-semibold text-slate-400 mb-1">Phosphor (P₂O₅)</label>
+            <input type="text" id="soilTestP" placeholder="z. B. 12 mg/100g (Klasse C)" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="soilTestK" class="block font-semibold text-slate-400 mb-1">Kalium (K₂O)</label>
+            <input type="text" id="soilTestK" placeholder="z. B. 18 mg/100g (Klasse C)" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="soilTestMg" class="block font-semibold text-slate-400 mb-1">Magnesium (Mg)</label>
+            <input type="text" id="soilTestMg" placeholder="z. B. 9 mg/100g (Klasse B)" class="w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="soilTestReport" class="block text-xs font-semibold text-turf-400">PDF-Text / kompletter Laborbericht (hier einfügen)</label>
+          <textarea id="soilTestReport" rows="10" placeholder="Öffne deine Bodenproben-PDF, markiere den Text (Strg+A / Alles auswählen → Kopieren) und füge ihn hier ein..."
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 text-slate-100 px-3.5 py-2.5 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-turf-500"></textarea>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <script>
@@ -842,7 +900,7 @@
 
       function defaultRecipe(title, category) {
         const t = (title || '').toLowerCase();
-        if (t.includes('frost')) return 'Bottos Frost (0-0-15)\n• 2/3 für Sonne & HS (21 m²), 1/3 für Vollschatten (10 m²)\n• Bei 0–8 °C Luft- und ca. 5 °C Bodentemperatur sprühen.';
+        if (t.includes('frost')) return 'Bottos Frost (0-0-15) – einheitlich auf beide Zonen (31 m²):\n• Aufwandmenge: ca. 3–5 ml/m²\n• Gesamt (31 m²): ~95–155 ml (z. B. 120 ml)\n• Wassermenge: ca. 3 l (0,1 l/m²)\n• Bei 0–8 °C Luft- und ca. 5 °C Bodentemperatur sprühen.';
         if (t.includes('bodenbundle')) return 'Monatliches Bodenbundle (31 l Wasser = 1 l/m²):\n• LiqHumus 18: 31,0 ml\n• Fulvagra 25: 15,5 ml\n• HuminIron Fe: 15,5 ml\n• Water X: 15,5 ml (zuletzt einrühren)\n• Gut einwässern (21 l S/HS · 10 l VS).';
         if (t.includes('primo')) return 'Primo Maxx II-Tankmischung (3,0 l Wasser):\n• S/HS (2,0 l): 2,0 ml Primo Maxx II\n• VS (1,0 l): 0,8 ml Primo Maxx II\n• Auf trockene Halme sprühen; getrennt von Si-Strong.';
         if (t.includes('si-strong')) return 'Bottos Si-Strong (0-0-12):\n• Eigener Spritzgang (2,5–3,0 l Wasser)\n• 2/3 S/HS · 1/3 VS\n• Versetzt zu Primo Maxx II & Moss-Stop.';
@@ -855,53 +913,53 @@
       }
 
       const DEFAULT_TASKS = [
-        { id: 't01', month: 3, date: '2027-03-06', window: 'März W1', category: 'Frost', title: 'Bottos Frost (0-0-15) – 1/2', note: 'Vor Wachstumsstart bei 0–8 °C' },
+        { id: 't01', month: 3, date: '2027-03-06', window: 'März W1', category: 'Flüssig', title: 'Bottos Frost (0-0-15) – 1/2', note: 'Vor Wachstumsstart bei 0–8 °C' },
         { id: 't02', month: 3, date: '2027-03-13', window: 'März W2', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 1/4', note: '15 g/m² S/HS · 9 g/m² VS' },
-        { id: 't03', month: 3, date: '2027-03-14', window: 'März W2', category: 'Bodenbundle', title: 'Bodenbundle 1/8', note: 'LiqHumus · Fulvagra · HuminIron · Water X' },
+        { id: 't03', month: 3, date: '2027-03-14', window: 'März W2', category: 'Flüssig', title: 'Bodenbundle 1/8', note: 'LiqHumus · Fulvagra · HuminIron · Water X' },
         { id: 't04', month: 3, date: '2027-03-26', window: 'März W4', category: 'Flüssig', title: 'Primo Maxx II – 1/8', note: '2,0 ml S/HS · 0,8 ml VS' },
         { id: 't05', month: 4, date: '2027-04-02', window: 'April W1', category: 'Flüssig', title: 'Bottos Si-Strong – 1/9', note: 'Eigener Spritzgang' },
-        { id: 't06', month: 4, date: '2027-04-09', window: 'April W2', category: 'Moos', title: 'LERAVA Moss-Stop – 1/5', note: '6-Wochen-Takt' },
+        { id: 't06', month: 4, date: '2027-04-09', window: 'April W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 1/5', note: '6-Wochen-Takt' },
         { id: 't07', month: 4, date: '2027-04-10', window: 'April W2', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 2/4', note: '15 g/m² S/HS · 9 g/m² VS' },
-        { id: 't08', month: 4, date: '2027-04-11', window: 'April W2', category: 'Bodenbundle', title: 'Bodenbundle 2/8', note: 'Monatliche Bodenpflege' },
+        { id: 't08', month: 4, date: '2027-04-11', window: 'April W2', category: 'Flüssig', title: 'Bodenbundle 2/8', note: 'Monatliche Bodenpflege' },
         { id: 't09', month: 4, date: '2027-04-16', window: 'April W3', category: 'Flüssig', title: 'Primo Maxx II – 2/8', note: 'Ca. alle 3 Wochen' },
         { id: 't10', month: 4, date: '2027-04-23', window: 'April W4', category: 'Flüssig', title: 'Bottos Si-Strong – 2/9', note: 'Eigener Spritzgang' },
         { id: 't11', month: 4, date: '2027-04-24', window: 'April W4', category: 'Granulat', title: 'ASS 26 – 1. Gabe', note: '6 g/m² S/HS · 4 g/m² VS' },
         { id: 't12', month: 5, date: '2027-05-08', window: 'Mai W2', category: 'Biologie', title: 'Tryko Plus (+ EM) – 1/2', note: '14 Tage Puffer nach ASS 26' },
         { id: 't13', month: 5, date: '2027-05-14', window: 'Mai W3', category: 'Flüssig', title: 'Primo Maxx II – 3/8', note: 'Wuchsregler' },
         { id: 't14', month: 5, date: '2027-05-15', window: 'Mai W3', category: 'Flüssig', title: 'Bottos Si-Strong – 3/9', note: 'Getrennt von Primo' },
-        { id: 't15', month: 5, date: '2027-05-21', window: 'Mai W4', category: 'Moos', title: 'LERAVA Moss-Stop – 2/5', note: '+6 Wochen' },
+        { id: 't15', month: 5, date: '2027-05-21', window: 'Mai W4', category: 'Flüssig', title: 'LERAVA Moss-Stop – 2/5', note: '+6 Wochen' },
         { id: 't16', month: 5, date: '2027-05-22', window: 'Mai W4', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 3/4', note: '15 g/m² S/HS · 9 g/m² VS' },
-        { id: 't17', month: 5, date: '2027-05-23', window: 'Mai W4', category: 'Bodenbundle', title: 'Bodenbundle 3/8', note: 'Monatliche Bodenpflege' },
+        { id: 't17', month: 5, date: '2027-05-23', window: 'Mai W4', category: 'Flüssig', title: 'Bodenbundle 3/8', note: 'Monatliche Bodenpflege' },
         { id: 't18', month: 6, date: '2027-06-05', window: 'Juni W1', category: 'Granulat', title: 'ASS 26 – 2. Gabe (nur S/HS)', note: '6 g/m² S/HS' },
         { id: 't19', month: 6, date: '2027-06-11', window: 'Juni W2', category: 'Flüssig', title: 'Primo Maxx II – 4/8', note: 'Wuchsregler' },
         { id: 't20', month: 6, date: '2027-06-12', window: 'Juni W2', category: 'Biologie', title: 'Myko Power (+ EM) – 1/2', note: 'Solo einwässern' },
         { id: 't21', month: 6, date: '2027-06-13', window: 'Juni W2', category: 'Flüssig', title: 'Bottos Si-Strong – 4/9', note: 'Eigener Spritzgang' },
         { id: 't22', month: 6, date: '2027-06-19', window: 'Juni W3', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 4/4', note: '15 g/m² S/HS · 9 g/m² VS' },
-        { id: 't23', month: 6, date: '2027-06-20', window: 'Juni W3', category: 'Bodenbundle', title: 'Bodenbundle 4/8', note: 'Monatliche Bodenpflege' },
+        { id: 't23', month: 6, date: '2027-06-20', window: 'Juni W3', category: 'Flüssig', title: 'Bodenbundle 4/8', note: 'Monatliche Bodenpflege' },
         { id: 't24', month: 7, date: '2027-07-02', window: 'Juli W1', category: 'Flüssig', title: 'Primo Maxx II – 5/8', note: 'Abends sprühen' },
         { id: 't25', month: 7, date: '2027-07-03', window: 'Juli W1', category: 'Flüssig', title: 'Bottos Si-Strong – 5/9', note: 'Eigener Spritzgang' },
-        { id: 't26', month: 7, date: '2027-07-09', window: 'Juli W2', category: 'Moos', title: 'LERAVA Moss-Stop – 3/5', note: '+6 Wochen' },
+        { id: 't26', month: 7, date: '2027-07-09', window: 'Juli W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 3/5', note: '+6 Wochen' },
         { id: 't27', month: 7, date: '2027-07-10', window: 'Juli W2', category: 'Granulat', title: 'DCM Aqua Balance – 1/2', note: '12 g/m² S/HS · 8 g/m² VS' },
-        { id: 't28', month: 7, date: '2027-07-11', window: 'Juli W2', category: 'Bodenbundle', title: 'Bodenbundle 5/8', note: 'Monatliche Bodenpflege' },
+        { id: 't28', month: 7, date: '2027-07-11', window: 'Juli W2', category: 'Flüssig', title: 'Bodenbundle 5/8', note: 'Monatliche Bodenpflege' },
         { id: 't29', month: 7, date: '2027-07-23', window: 'Juli W4', category: 'Flüssig', title: 'Primo Maxx II – 6/8', note: 'Wuchsregler' },
         { id: 't30', month: 7, date: '2027-07-24', window: 'Juli W4', category: 'Flüssig', title: 'Bottos Si-Strong – 6/9', note: 'Eigener Spritzgang' },
         { id: 't31', month: 8, date: '2027-08-07', window: 'Aug. W1', category: 'Biologie', title: 'Tryko Plus (+ EM) – 2/2', note: 'Solo einwässern' },
         { id: 't32', month: 8, date: '2027-08-14', window: 'Aug. W2', category: 'Granulat', title: 'DCM Aqua Balance – 2/2', note: '12 g/m² S/HS · 8 g/m² VS' },
-        { id: 't33', month: 8, date: '2027-08-15', window: 'Aug. W2', category: 'Bodenbundle', title: 'Bodenbundle 6/8', note: 'Monatliche Bodenpflege' },
+        { id: 't33', month: 8, date: '2027-08-15', window: 'Aug. W2', category: 'Flüssig', title: 'Bodenbundle 6/8', note: 'Monatliche Bodenpflege' },
         { id: 't34', month: 8, date: '2027-08-20', window: 'Aug. W3', category: 'Flüssig', title: 'Primo Maxx II – 7/8', note: 'Wuchsregler' },
         { id: 't35', month: 8, date: '2027-08-21', window: 'Aug. W3', category: 'Flüssig', title: 'Bottos Si-Strong – 7/9', note: 'Eigener Spritzgang' },
-        { id: 't36', month: 8, date: '2027-08-27', window: 'Aug. W4', category: 'Moos', title: 'LERAVA Moss-Stop – 4/5', note: '+6 Wochen' },
+        { id: 't36', month: 8, date: '2027-08-27', window: 'Aug. W4', category: 'Flüssig', title: 'LERAVA Moss-Stop – 4/5', note: '+6 Wochen' },
         { id: 't37', month: 9, date: '2027-09-04', window: 'Sept. W1', category: 'Granulat', title: 'Eurogreen High-K P56 – 1/3', note: '15 g/m² beide Zonen' },
-        { id: 't38', month: 9, date: '2027-09-05', window: 'Sept. W1', category: 'Bodenbundle', title: 'Bodenbundle 7/8', note: 'Monatliche Bodenpflege' },
+        { id: 't38', month: 9, date: '2027-09-05', window: 'Sept. W1', category: 'Flüssig', title: 'Bodenbundle 7/8', note: 'Monatliche Bodenpflege' },
         { id: 't39', month: 9, date: '2027-09-11', window: 'Sept. W2', category: 'Flüssig', title: 'Primo Maxx II – 8/8 (letztes)', note: 'Abschluss Wuchsregler' },
         { id: 't40', month: 9, date: '2027-09-12', window: 'Sept. W2', category: 'Flüssig', title: 'Bottos Si-Strong – 8/9', note: 'Eigener Spritzgang' },
         { id: 't41', month: 9, date: '2027-09-18', window: 'Sept. W3', category: 'Granulat', title: 'Eurogreen High-K P56 – 2/3', note: '15 g/m² beide Zonen' },
         { id: 't42', month: 9, date: '2027-09-25', window: 'Sept. W4', category: 'Biologie', title: 'Myko Power (+ EM) – 2/2', note: 'Solo einwässern' },
         { id: 't43', month: 10, date: '2027-10-01', window: 'Okt. W1', category: 'Flüssig', title: 'Bottos Si-Strong – 9/9 (letztes)', note: 'Herbstabschluss' },
-        { id: 't44', month: 10, date: '2027-10-08', window: 'Okt. W2', category: 'Moos', title: 'LERAVA Moss-Stop – 5/5 (letztes)', note: '+6 Wochen' },
+        { id: 't44', month: 10, date: '2027-10-08', window: 'Okt. W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 5/5 (letztes)', note: '+6 Wochen' },
         { id: 't45', month: 10, date: '2027-10-16', window: 'Okt. W3', category: 'Granulat', title: 'Eurogreen High-K P56 – 3/3', note: '15 g/m² bis ~25.10.' },
-        { id: 't46', month: 10, date: '2027-10-17', window: 'Okt. W3', category: 'Bodenbundle', title: 'Bodenbundle 8/8 (letztes)', note: 'Letzte Bodenpflege 2027' },
-        { id: 't47', month: 11, date: '2027-11-06', window: 'Nov. W1', category: 'Frost', title: 'Bottos Frost (0-0-15) – 2/2', note: 'Winterabschluss' }
+        { id: 't46', month: 10, date: '2027-10-17', window: 'Okt. W3', category: 'Flüssig', title: 'Bodenbundle 8/8 (letztes)', note: 'Letzte Bodenpflege 2027' },
+        { id: 't47', month: 11, date: '2027-11-06', window: 'Nov. W1', category: 'Flüssig', title: 'Bottos Frost (0-0-15) – 2/2', note: 'Winterabschluss' }
       ].map(t => Object.assign({}, t, { done: false, recipe: defaultRecipe(t.title, t.category) }));
 
       function createDefaultState() {
@@ -936,7 +994,8 @@
           },
           forecast: [],
           forecastHourly: [],
-          docs: { sandRateShs: 0.8, sandRateVs: 0.4, cutHeightShs: 20, cutHeightVs: 25, notes: '' }
+          docs: { sandRateShs: 0.8, sandRateVs: 0.4, cutHeightShs: 20, cutHeightVs: 25, notes: '' },
+          soilTest: { date: '', lab: '', ph: '', humus: '', p: '', k: '', mg: '', report: '' }
         };
       }
 
@@ -955,7 +1014,8 @@
             stock: Object.assign({}, d.stock, p.stock || {}),
             forecast: Array.isArray(p.forecast) ? p.forecast : [],
             forecastHourly: Array.isArray(p.forecastHourly) ? p.forecastHourly : [],
-            docs: Object.assign({}, d.docs, p.docs || {})
+            docs: Object.assign({}, d.docs, p.docs || {}),
+            soilTest: Object.assign({}, d.soilTest, p.soilTest || {})
           };
         } catch (err) {
           return createDefaultState();
@@ -1115,6 +1175,10 @@
 
         document.getElementById('calendarTableBody').innerHTML = calRows.length ? calRows.map(buildRow).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">Keine Termine gefunden.</td></tr>';
 
+        const granRows = sorted.filter(t => t.category === 'Granulat');
+        const granBody = document.getElementById('granuleTableBody');
+        if (granBody) granBody.innerHTML = granRows.length ? granRows.map(buildRow).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">Keine Granulat-Termine gefunden.</td></tr>';
+
         const liqRows = sorted.filter(t => t.category !== 'Granulat');
         document.getElementById('liquidTableBody').innerHTML = liqRows.map(buildRow).join('');
 
@@ -1137,16 +1201,8 @@
           'Primo Maxx II',
           'Bottos Si-Strong',
           'Bottos Frost (0-0-15)',
-          'LERAVA Moss-Stop (flüssig)',
-          'LiqHumus 18',
-          'Fulvagra 25',
-          'HuminIron Fe',
-          'Water X',
-          'Tryko Plus (+ EM)',
-          'Myko Power (+ EM)'
-        ],
-        Bodenbundle: [
           'Bodenbundle (LiqHumus · Fulvagra · HuminIron · Water X)',
+          'LERAVA Moss-Stop (flüssig)',
           'LiqHumus 18',
           'Fulvagra 25',
           'HuminIron Fe',
@@ -1157,15 +1213,9 @@
           'Myko Power (+ EM)',
           'EM (Effektive Mikroorganismen)'
         ],
-        Moos: [
-          'LERAVA Moss-Stop (flüssig)'
-        ],
-        Frost: [
-          'Bottos Frost (0-0-15)'
-        ],
         Pflege: [
           'Sanden',
-          'Grumen / Groomen',
+          'Groomen',
           'Bodenprobe',
           'Vertikutieren',
           'Lüften / Aerifizieren',
@@ -1347,7 +1397,6 @@
       }
 
       function renderCharts() {
-        drawTab2Chart();
         drawSingleChart('chartNpkShs', [['Stickstoff (N)', 21.84, '#258952'], ['Phosphor (P₂O₅)', 0.72, '#f59e0b'], ['Kalium (K₂O)', 23.73, '#2563eb']]);
         drawSingleChart('chartNpkVs', [['Stickstoff (N)', 14.68, '#258952'], ['Phosphor (P₂O₅)', 0.48, '#f59e0b'], ['Kalium (K₂O)', 18.93, '#2563eb']]);
       }
@@ -1436,6 +1485,19 @@
             `- Sonne & Halbschatten (21 m²): ${state.docs?.cutHeightShs ?? 20} mm`,
             `- Vollschatten / Poa supina (10 m²): ${state.docs?.cutHeightVs ?? 25} mm`);
         }
+        if (document.getElementById('chkGeminiSoilTest')?.checked) {
+          const st = state.soilTest || {};
+          const hasAny = st.date || st.lab || st.ph || st.humus || st.p || st.k || st.mg || st.report;
+          lines.push('', 'Bodenprobe & Laborwerte:');
+          if (hasAny) {
+            if (st.date || st.lab) lines.push(`- Datum / Labor: ${st.date || '—'} · ${st.lab || '—'}`);
+            if (st.ph || st.humus) lines.push(`- pH: ${st.ph || '—'} | Humus: ${st.humus || '—'}`);
+            if (st.p || st.k || st.mg) lines.push(`- P₂O₅: ${st.p || '—'} | K₂O: ${st.k || '—'} | Mg: ${st.mg || '—'}`);
+            if (st.report) lines.push(`- Laborbericht:\n${st.report}`);
+          } else {
+            lines.push('- (Noch keine Bodenprobe-Werte in Tab 9 eingetragen)');
+          }
+        }
         if (document.getElementById('chkGeminiEco').checked) {
           lines.push('', 'Ecowitt-Sensordaten:',
             `- CH1: ${state.ecowitt.soil1 || '—'} | CH2: ${state.ecowitt.soil2 || '—'} | CH3: ${state.ecowitt.soil3 || '—'} | CH4: ${state.ecowitt.soil4 || '—'}`,
@@ -1478,6 +1540,24 @@
         setTxt('sandKgTotal', `${fmt(lTot * 1.5)} kg`);
       }
 
+      function renderSoilTest() {
+        const st = state.soilTest || {};
+        const map = {
+          soilTestDate: st.date || '',
+          soilTestLab: st.lab || '',
+          soilTestPh: st.ph || '',
+          soilTestHumus: st.humus || '',
+          soilTestP: st.p || '',
+          soilTestK: st.k || '',
+          soilTestMg: st.mg || '',
+          soilTestReport: st.report || ''
+        };
+        Object.entries(map).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val;
+        });
+      }
+
       function renderAll() {
         renderHeader();
         renderGts();
@@ -1487,6 +1567,7 @@
         renderEcowittInputs();
         renderForecast();
         renderDocs();
+        renderSoilTest();
         const sg = document.getElementById('stockGranulesInput');
         const sl = document.getElementById('stockLiquidsInput');
         if (sg) sg.value = state.stock?.granules || '';
@@ -1527,6 +1608,13 @@
         // Titel & Rezept beim Kategorie-Wechsel leeren, damit die neue Liste sofort frei wählbar ist
         const titleInput = document.getElementById('editTaskTitle');
         titleInput.value = '';
+        titleInput.focus();
+      });
+      document.getElementById('btnClearTaskTitle')?.addEventListener('click', () => {
+        const titleInput = document.getElementById('editTaskTitle');
+        if (!titleInput) return;
+        titleInput.value = '';
+        renderTaskPresets(document.getElementById('editTaskCategory').value);
         titleInput.focus();
       });
       document.getElementById('editTaskTitle').addEventListener('change', e => {
@@ -1583,6 +1671,24 @@
       document.getElementById('gtsStartDate').addEventListener('change', e => { state.gts.startDate = e.target.value; saveState(); renderGts(); });
       document.getElementById('gtsEndDate').addEventListener('change', e => { state.gts.endDate = e.target.value; saveState(); renderGts(); });
       document.getElementById('gtsTargetInput').addEventListener('change', e => { state.gts.target = Number(e.target.value) || 130; saveState(); renderGts(); });
+      document.getElementById('gtsTempInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnGtsAdd').click(); }
+      });
+      document.getElementById('btnGtsFromEco')?.addEventListener('click', () => {
+        const outText = state.ecowitt?.outdoor || '';
+        const match = outText.match(/Temp:\s*([-\d.,]+)/i) || outText.match(/([-\d.,]+)\s*°?C/i);
+        if (!match) {
+          showToast('Keine Ecowitt-Außentemperatur gefunden. Erst in Tab 7 abrufen.', 'error');
+          return;
+        }
+        const val = Number(match[1].replace(',', '.'));
+        if (Number.isNaN(val)) {
+          showToast('Außentemperatur konnte nicht gelesen werden.', 'error');
+          return;
+        }
+        document.getElementById('gtsTempInput').value = val.toFixed(1);
+        showToast(`Außentemperatur (${val.toFixed(1).replace('.', ',')} °C) übernommen. Jetzt „✓ Zählen“ klicken.`, 'success');
+      });
       document.getElementById('btnGtsAdd').addEventListener('click', () => {
         const d = document.getElementById('gtsEndDate').value || '2027-01-01';
         const temp = Number(document.getElementById('gtsTempInput').value);
@@ -1590,7 +1696,7 @@
         state.gts.entries = state.gts.entries.filter(x => x.date !== d);
         state.gts.entries.push({ date: d, temp });
         document.getElementById('gtsTempInput').value = '';
-        saveState(); renderGts(); renderGemini(); showToast('GTS-Tageswert gespeichert.', 'success');
+        saveState(); renderGts(); renderGemini(); showToast('GTS-Tageswert gezählt & gespeichert.', 'success');
       });
       document.getElementById('btnGtsReset').addEventListener('click', () => { state.gts.entries = []; saveState(); renderGts(); renderGemini(); showToast('GTS auf 0 gesetzt.'); });
 
@@ -1610,7 +1716,19 @@
         const el = document.getElementById('geminiCopyPreview');
         el.select(); el.setSelectionRange(0, el.value.length);
         const ok = document.execCommand('copy');
-        showToast(ok ? 'Für Gemini kopiert!' : 'Bitte manuell kopieren.', ok ? 'success' : 'error');
+        showToast(ok ? 'Daten in Zwischenablage kopiert!' : 'Bitte manuell kopieren.', ok ? 'success' : 'error');
+      });
+      document.getElementById('btnCopyForGeminiBottom')?.addEventListener('click', () => {
+        const el = document.getElementById('geminiCopyPreview');
+        el.select(); el.setSelectionRange(0, el.value.length);
+        const ok = document.execCommand('copy');
+        showToast(ok ? 'Daten in Zwischenablage kopiert!' : 'Bitte manuell kopieren.', ok ? 'success' : 'error');
+      });
+      document.getElementById('btnCopyForGeminiBottom')?.addEventListener('click', () => {
+        const el = document.getElementById('geminiCopyPreview');
+        el.select(); el.setSelectionRange(0, el.value.length);
+        const ok = document.execCommand('copy');
+        showToast(ok ? 'Daten kopiert!' : 'Bitte manuell kopieren.', ok ? 'success' : 'error');
       });
       document.getElementById('btnCopyForGeminiBottom')?.addEventListener('click', () => {
         const el = document.getElementById('geminiCopyPreview');
@@ -1793,7 +1911,10 @@
               ecowittApi: Object.assign({}, d.ecowittApi, p.ecowittApi || {}),
               ecowitt: Object.assign({}, d.ecowitt, p.ecowitt || {}),
               stock: Object.assign({}, d.stock, p.stock || {}),
-              forecast: Array.isArray(p.forecast) ? p.forecast : []
+              forecast: Array.isArray(p.forecast) ? p.forecast : [],
+              forecastHourly: Array.isArray(p.forecastHourly) ? p.forecastHourly : [],
+              docs: Object.assign({}, d.docs, p.docs || {}),
+              soilTest: Object.assign({}, d.soilTest, p.soilTest || {})
             };
             saveState(); renderAll(); showToast('JSON importiert!', 'success');
           } catch (err) { showToast('Import fehlgeschlagen.', 'error'); }
@@ -1826,13 +1947,28 @@
         saveState();
         renderGemini();
       });
-      document.getElementById('cutHeightVs')?.addEventListener('input', e => {
-        state.docs.cutHeightVs = Math.max(0, Number(e.target.value) || 0);
-        saveState();
-      });
       document.getElementById('docsNotesInput')?.addEventListener('input', e => {
         state.docs.notes = e.target.value;
         saveState();
+      });
+
+      // Tab 9: Bodenprobe Events
+      [
+        ['soilTestDate', 'date'],
+        ['soilTestLab', 'lab'],
+        ['soilTestPh', 'ph'],
+        ['soilTestHumus', 'humus'],
+        ['soilTestP', 'p'],
+        ['soilTestK', 'k'],
+        ['soilTestMg', 'mg'],
+        ['soilTestReport', 'report']
+      ].forEach(([id, key]) => {
+        document.getElementById(id)?.addEventListener('input', e => {
+          if (!state.soilTest) state.soilTest = {};
+          state.soilTest[key] = e.target.value;
+          saveState();
+          renderGemini();
+        });
       });
 
       window.addEventListener('resize', renderCharts);
