@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rasenplaner 2027 · Dorf Tirol (31 m², ~600 m)</title>
+  <title>Rasenplaner 2027 · Dorf Tirol (~600 m)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,9 +16,9 @@
           fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
           colors: {
             turf: {
-              50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
-              400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
-              800: '#166534', 900: '#14532d'
+              50: '#f2fbf5', 100: '#e1f5e8', 200: '#c4ebd2', 300: '#96dbb2',
+              400: '#5ec389', 500: '#36a868', 600: '#258952', 700: '#1f6d43',
+              800: '#1c5737', 900: '#18472e', 950: '#0b2618'
             }
           }
         }
@@ -27,28 +28,32 @@
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
   </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-turf-700 selection:text-white">
 
-  <!-- Toast Benachrichtigungen -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <!-- Toast / Status-Meldungen (kein alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Bearbeiten- & Mischrezept-Modal -->
-  <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900/90">
-        <h3 class="text-base sm:text-lg font-bold text-white">Termin &amp; Mischrezept</h3>
+  <div id="editModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm">
+    <div id="editModalCard" class="w-full max-w-xl bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-800 bg-slate-900/95">
+        <h3 id="editModalTitle" class="text-base sm:text-lg font-bold text-white truncate">Termin &amp; Mischrezept</h3>
         <button type="button" id="btnCloseModal" aria-label="Fenster schließen"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-600 transition cursor-pointer">
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-700 transition cursor-pointer shrink-0">
           <span>✕</span><span>Schließen</span>
         </button>
       </div>
-      <div class="p-5 overflow-y-auto space-y-4">
+      <div class="p-5 overflow-y-auto space-y-3.5 text-sm">
         <input type="hidden" id="editTaskId" />
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label for="editTaskMonth" class="block text-xs font-semibold text-slate-400 mb-1">Monat</label>
+            <label for="editTaskMonth" class="block text-xs font-semibold text-slate-400 mb-1">Monat (2027)</label>
             <select id="editTaskMonth" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500">
               <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
               <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option>
@@ -62,372 +67,487 @@
           </div>
           <div>
             <label for="editTaskWindow" class="block text-xs font-semibold text-slate-400 mb-1">Zeitfenster</label>
-            <input type="text" id="editTaskWindow" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+            <input type="text" id="editTaskWindow" placeholder="z. B. März W1" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="editTaskCategory" class="block text-xs font-semibold text-slate-400 mb-1">Kategorie</label>
+            <select id="editTaskCategory" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500">
+              <option value="Granulat">Granulat</option>
+              <option value="Flüssig">Flüssigdünger / Tankmix</option>
+              <option value="Bodenbundle">Bodenbundle</option>
+              <option value="Biologie">Biologie</option>
+              <option value="Moos">LERAVA Moss-Stop</option>
+              <option value="Frost">Bottos Frost</option>
+              <option value="Pflege">Pflege / Sonstiges</option>
+            </select>
+          </div>
+          <div>
+            <label for="editTaskTitle" class="block text-xs font-semibold text-slate-400 mb-1">Titel / Maßnahme</label>
+            <input type="text" id="editTaskTitle" placeholder="z. B. Bottos Frost / ProGreen" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-turf-500" />
           </div>
         </div>
         <div>
-          <label for="editTaskTitle" class="block text-xs font-semibold text-slate-400 mb-1">Titel / Maßnahme</label>
-          <input type="text" id="editTaskTitle" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-turf-500" />
+          <label for="editTaskRecipe" class="block text-xs font-semibold text-turf-400 mb-1">Mischrezept / Dosierung (editierbar)</label>
+          <textarea id="editTaskRecipe" rows="5" placeholder="Produkte, Mengen (ml/g), Wassermenge (l) und Reihenfolge..."
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 text-slate-100 px-3 py-2.5 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-turf-500"></textarea>
         </div>
         <div>
           <label for="editTaskNote" class="block text-xs font-semibold text-slate-400 mb-1">Kurzhinweis</label>
-          <input type="text" id="editTaskNote" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+          <input type="text" id="editTaskNote" placeholder="z. B. Puffer, Temperatur, Einwässern..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-turf-500" />
         </div>
-        <div>
-          <label for="editTaskRecipe" class="block text-xs font-semibold text-turf-400 mb-1">Mischrezept (Produkte, ml/l, Wassermenge, Reihenfolge)</label>
-          <textarea id="editTaskRecipe" rows="6" class="w-full rounded-xl border border-turf-700/60 bg-slate-950 text-slate-100 p-3 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-turf-500"></textarea>
-        </div>
-        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+        <label class="inline-flex items-center gap-2.5 pt-1 cursor-pointer select-none">
           <input type="checkbox" id="editTaskDone" class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-turf-500 focus:ring-turf-500" />
-          <span class="text-sm font-semibold text-slate-200">Als erledigt abhaken</span>
+          <span class="text-sm font-medium text-slate-200">Als erledigt markieren</span>
         </label>
       </div>
-      <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-slate-800 bg-slate-900">
-        <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Abbrechen</button>
-        <button type="button" id="btnSaveModal" class="px-5 py-2 rounded-xl text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white cursor-pointer">Speichern</button>
+      <div class="flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5 border-t border-slate-800 bg-slate-900">
+        <button type="button" id="btnDeleteModal" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/70 transition cursor-pointer">
+          Löschen
+        </button>
+        <div class="flex items-center gap-2.5 ml-auto">
+          <button type="button" id="btnCancelModal" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">Abbrechen</button>
+          <button type="button" id="btnSaveModal" class="px-5 py-2 rounded-xl text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">Speichern</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Haupt-Container -->
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
 
-    <!-- Header & KPI-Karten -->
-    <header class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-4 sm:p-6 space-y-5">
+    <!-- Dunkle Kopfzeile & KPI-Karten -->
+    <header class="bg-slate-900 rounded-2xl border border-slate-800 shadow-lg p-4 sm:p-6">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="space-y-1.5">
-          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-turf-900/60 text-turf-300 border border-turf-700/50">
-            <span>Dorf Tirol (~600 m)</span><span>·</span><span>70% Quarzsand / 30% Rasenerde</span><span>·</span><span>Max. 15 g/m² Spoonfeeding</span>
+          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-turf-950 text-turf-300 border border-turf-800/70">
+            <span>Dorf Tirol (~600 m)</span><span>·</span>
+            <span>70% Quarzsand / 30% Rasenerde</span><span>·</span>
+            <span>Max. 15 g/m² Spoonfeeding</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Rasenplaner 2027</h1>
           <p class="text-xs sm:text-sm text-slate-400">
-            Sonne &amp; Halbschatten (21 m², <em>Poa pratensis &amp; Lolium perenne</em>) · Vollschatten (10 m², <em>Poa supina</em>)
+            31 m² Gesamtfläche (21 m² Sonne &amp; Halbschatten · 10 m² Vollschatten / <em>Poa supina</em>). Vollständig lokal gespeichert.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnExportJson" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">JSON Export</button>
-          <button type="button" id="btnExportCsv" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">CSV Export</button>
-          <label for="importJsonInput" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-900/50 hover:bg-turf-900 text-turf-300 border border-turf-700/60 cursor-pointer">JSON Import</label>
-          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
-          <button type="button" id="btnResetAll" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 cursor-pointer">Standard 2027</button>
+          <button type="button" id="btnExportJson" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">JSON Export</button>
+          <button type="button" id="btnExportCsv" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">CSV Export</button>
+          <label for="importFileInput" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-950 hover:bg-turf-900 text-turf-200 border border-turf-800 transition cursor-pointer">JSON Import</label>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+          <button type="button" id="btnResetDefaults" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition cursor-pointer">Reset 2027</button>
         </div>
       </div>
 
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-slate-800">
+      <!-- KPI-Karten -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-800">
         <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
           <div class="text-xs font-medium text-slate-400">Gesamtfläche</div>
-          <div id="kpiArea" class="text-xl font-extrabold tabular-nums text-white mt-0.5">31 m²</div>
-          <div id="kpiAreaSplit" class="text-[11px] text-slate-400 mt-0.5">21 m² S/HS · 10 m² VS</div>
+          <div id="kpiTotalArea" class="text-xl font-bold tabular-nums mt-0.5 text-white">31,0 m²</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">21 m² S/HS · 10 m² VS</div>
         </div>
         <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
-          <div class="text-xs font-medium text-slate-400">Jahres-N / K₂O (Granulat)</div>
-          <div id="kpiNk" class="text-sm sm:text-base font-extrabold tabular-nums text-turf-400 mt-1">S/HS: 21,84 / 23,73 g</div>
-          <div id="kpiNkVs" class="text-xs font-semibold tabular-nums text-slate-300 mt-0.5">VS: 14,68 / 18,93 g/m²</div>
+          <div class="text-xs font-medium text-slate-400">Stickstoff (N) / Jahr</div>
+          <div id="kpiNitrogen" class="text-xl font-bold tabular-nums mt-0.5 text-turf-400">21,84 / 14,68 g/m²</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">S/HS vs. Vollschatten</div>
         </div>
-        <button type="button" id="btnJumpCharts" class="text-left rounded-xl bg-slate-950/70 hover:bg-turf-950/40 border border-slate-800 hover:border-turf-700 p-3.5 transition cursor-pointer">
+        <button type="button" id="btnJumpToCharts"
+          class="text-left rounded-xl bg-slate-950/70 hover:bg-turf-950/60 border border-slate-800 hover:border-turf-700 p-3.5 transition cursor-pointer">
           <div class="text-xs font-medium text-slate-400">N : K₂O Verhältnis</div>
-          <div id="kpiRatio" class="text-xl font-extrabold tabular-nums text-white mt-0.5">1:1,09 · 1:1,29</div>
-          <div class="text-[11px] font-semibold text-turf-400 mt-0.5">→ Zu Diagrammen &amp; Verhältnissen</div>
+          <div id="kpiNkRatio" class="text-xl font-bold tabular-nums mt-0.5 text-white">1:1,09 · 1:1,29</div>
+          <div class="text-[11px] font-semibold text-turf-400 mt-0.5">→ Zu Diagrammen (Tab 5)</div>
         </button>
         <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
-          <div class="text-xs font-medium text-slate-400">Fortschritt Termine 2027</div>
-          <div id="kpiProgress" class="text-xl font-extrabold tabular-nums text-white mt-0.5">0 / 44</div>
-          <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-            <div id="kpiProgressBar" class="h-full bg-turf-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          <div class="text-xs font-medium text-slate-400">Erledigte Termine 2027</div>
+          <div id="kpiProgress" class="text-xl font-bold tabular-nums mt-0.5 text-white">0 / 0</div>
+          <div class="w-full bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+            <div id="kpiProgressBar" class="bg-turf-500 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
       </div>
     </header>
 
-    <!-- 7 Tabs Navigation -->
-    <nav aria-label="Navigation" class="flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded-2xl border border-slate-800 shadow-lg">
-      <button type="button" data-tab="calendar" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 text-white shadow-sm cursor-pointer transition">1. Kalender 2027</button>
-      <button type="button" data-tab="granules" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">2. Granulat-Spoonfeeding &amp; NPK</button>
-      <button type="button" data-tab="liquids" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">3. Flüssig, Tankmix &amp; Biologie</button>
-      <button type="button" data-tab="inventory" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">4. Lager / Inventar</button>
-      <button type="button" data-tab="charts" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">5. Diagramme &amp; Verhältnisse</button>
-      <button type="button" data-tab="gemini" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">6. Für Gemini kopieren</button>
-      <button type="button" data-tab="ecowitt" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer transition">7. Ecowitt &amp; 5-Tage-Wetter</button>
+    <!-- 7 Tabs -->
+    <nav aria-label="Bereiche" class="flex flex-wrap gap-1.5 bg-slate-900 p-2 rounded-2xl border border-slate-800">
+      <button type="button" data-tab="calendar" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 text-white shadow-sm transition cursor-pointer">1. Kalender 2027</button>
+      <button type="button" data-tab="granules" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">2. Granulat-Spoonfeeding &amp; NPK</button>
+      <button type="button" data-tab="liquids" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">3. Flüssig, Tankmix &amp; Biologie</button>
+      <button type="button" data-tab="inventory" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">4. Lager &amp; Produkte</button>
+      <button type="button" data-tab="charts" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">5. Diagramm &amp; Verhältnisse</button>
+      <button type="button" data-tab="gemini" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">6. Für Gemini kopieren</button>
+      <button type="button" data-tab="weather" class="tab-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer">7. Ecowitt &amp; 5-Tage-Wetter</button>
     </nav>
 
-    <!-- TAB 1: KALENDER 2027 -->
+    <!-- ========================================================= -->
+    <!-- TAB 1: KALENDER 2027                                      -->
+    <!-- ========================================================= -->
     <section id="tab-calendar" class="tab-panel space-y-5">
-      <!-- GTS Zähler -->
+      <!-- Dynamischer GTS-Zähler ab 01.01.2027 -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-bold text-white">Grünlandtemperatursumme (GTS) ab 01.01.2027</h2>
-          <button type="button" id="btnGtsReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/70 cursor-pointer">↻ GTS auf 0</button>
+          <h2 class="text-sm sm:text-base font-bold text-white">Grünlandtemperatursumme (GTS) ab 01.01.2027</h2>
+          <button type="button" id="btnGtsReset" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 transition cursor-pointer">↻ GTS-Zähler auf 0</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum von</label><input type="date" id="gtsStart" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum bis</label><input type="date" id="gtsEnd" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Zielmarke (°GTS)</label><input type="number" id="gtsTarget" min="1" step="1" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm tabular-nums" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Tagesmittel (°C) für „bis“</label><input type="number" id="gtsTemp" step="0.1" placeholder="z. B. 6.5" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm tabular-nums" /></div>
-          <div class="flex items-end"><button type="button" id="btnGtsAdd" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white cursor-pointer">+ Tageswert addieren</button></div>
+          <div>
+            <label for="gtsStartDate" class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum von</label>
+            <input type="date" id="gtsStartDate" value="2027-01-01" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="gtsEndDate" class="block text-[11px] font-semibold text-slate-400 mb-1">Zeitraum bis</label>
+            <input type="date" id="gtsEndDate" value="2027-03-31" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="gtsTargetInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Zielmarke (°GTS)</label>
+            <input type="number" id="gtsTargetInput" min="1" step="1" value="130" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm font-semibold tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div>
+            <label for="gtsTempInput" class="block text-[11px] font-semibold text-slate-400 mb-1">Tagesmittel (°C) für „bis“</label>
+            <input type="number" id="gtsTempInput" step="0.1" placeholder="z. B. 6.5" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm tabular-nums outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
+          <div class="flex items-end">
+            <button type="button" id="btnGtsAdd" class="w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">+ Tageswert addieren</button>
+          </div>
         </div>
-        <div id="gtsBanner" class="rounded-xl bg-sky-950/60 border border-sky-800 text-sky-200 px-3.5 py-2 text-xs sm:text-sm font-semibold">⏳ Noch 200,0 °GTS bis Zielmarke 200.</div>
+        <div id="gtsStatusBanner" class="rounded-xl bg-sky-950/50 border border-sky-800/70 text-sky-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold">
+          ⏳ Noch 130,0 °GTS bis 130: Zielmarke für nachhaltigen Wachstumsstart.
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5"><div class="text-slate-400">Gezählte Tage</div><div id="gtsDays" class="text-sm font-bold text-white tabular-nums mt-0.5">0 Tage</div></div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5"><div class="text-slate-400">GTS (gewichtet)</div><div id="gtsWeighted" class="text-sm font-extrabold text-turf-400 tabular-nums mt-0.5">0,0 °GTS</div></div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5"><div class="text-slate-400">Ungewichtet (&gt; 0 °C)</div><div id="gtsRaw" class="text-sm font-bold text-white tabular-nums mt-0.5">0,0 °C</div></div>
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-2.5"><div class="text-slate-400">Letzter Eintrag</div><div id="gtsLast" class="text-sm font-bold text-white tabular-nums mt-0.5">—</div></div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">Zählzeitraum</div>
+            <div id="gtsDaysLabel" class="font-bold text-white mt-0.5 tabular-nums">Ab 01.01.2027 · 0 Tage</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">GTS (gewichtet)</div>
+            <div id="gtsWeightedValue" class="font-extrabold text-turf-400 mt-0.5 tabular-nums">0,0 °GTS</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">Ungewichtet (&gt; 0 °C)</div>
+            <div id="gtsRawValue" class="font-bold text-white mt-0.5 tabular-nums">0,0 °C</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">Letzter Eintrag</div>
+            <div id="gtsLastEntry" class="font-bold text-white mt-0.5 tabular-nums">—</div>
+          </div>
         </div>
       </div>
 
-      <!-- Visueller 12-Monats-Kalender -->
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <!-- Visueller 12-Monats-Kalender (Jan–Dez 2027) -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-white">12-Monats-Kalender 2027</h2>
-            <p class="text-xs text-slate-400">Klicke auf einen Termin, um Details und das Mischrezept zu öffnen.</p>
+            <p class="text-xs text-slate-400">Klicke auf einen <strong>Tag (+ Neu)</strong>, um einen neuen Dünger/Termin einzutragen, oder auf einen bestehenden Termin für Details &amp; Mischrezept.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="btnCalPrev" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">← Zurück</button>
-            <select id="calMonthSelect" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs sm:text-sm font-bold">
-              <option value="1">Januar 2027</option><option value="2">Februar 2027</option><option value="3">März 2027</option>
-              <option value="4">April 2027</option><option value="5">Mai 2027</option><option value="6">Juni 2027</option>
-              <option value="7">Juli 2027</option><option value="8">August 2027</option><option value="9">September 2027</option>
-              <option value="10">Oktober 2027</option><option value="11">November 2027</option><option value="12">Dezember 2027</option>
-            </select>
-            <button type="button" id="btnCalNext" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">Weiter →</button>
+            <button type="button" id="btnPrevMonth" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">←</button>
+            <span id="calMonthLabel" class="text-sm font-bold text-white min-w-[125px] text-center">Januar 2027</span>
+            <button type="button" id="btnNextMonth" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition cursor-pointer">→</button>
           </div>
         </div>
-        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400 uppercase">
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 pt-1">
           <div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div>
         </div>
-        <div id="monthGrid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+        <div id="monthGrid" class="grid grid-cols-7 gap-1.5"></div>
       </div>
 
       <!-- Synchronisierte Jahrestabelle -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-        <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-base font-bold text-white">Alle Termine 2027 (synchronisiert)</h2>
-          <select id="filterMonth" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs font-medium">
-            <option value="all">Alle Monate (Jan – Dez)</option>
-            <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
-            <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option>
-            <option value="7">Juli</option><option value="8">August</option><option value="9">September</option>
-            <option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
-          </select>
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-slate-800">
+          <h3 class="text-sm sm:text-base font-bold text-white">Alle Termine 2027 (Jahrestabelle)</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filterMonth" class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-turf-500">
+              <option value="all">Alle Monate (Jan–Dez)</option>
+              <option value="1">Januar</option><option value="2">Februar</option><option value="3">März</option>
+              <option value="4">April</option><option value="5">Mai</option><option value="6">Juni</option>
+              <option value="7">Juli</option><option value="8">August</option><option value="9">September</option>
+              <option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
+            </select>
+            <input type="text" id="filterSearch" placeholder="Suche..." class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-turf-500" />
+          </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-sm">
+          <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+              <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
                 <th class="py-2.5 px-3 w-12 text-center">OK</th>
-                <th class="py-2.5 px-3">Datum</th>
+                <th class="py-2.5 px-3">Datum / Zeitfenster</th>
                 <th class="py-2.5 px-3">Kategorie</th>
-                <th class="py-2.5 px-3">Maßnahme</th>
+                <th class="py-2.5 px-3">Maßnahme / Produkt</th>
                 <th class="py-2.5 px-3">Hinweis</th>
               </tr>
             </thead>
-            <tbody id="calendarTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="calendarTableBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: GRANULAT-SPOONFEEDING & NPK -->
+    <!-- ========================================================= -->
+    <!-- TAB 2: GRANULAT-SPOONFEEDING & NPK                        -->
+    <!-- ========================================================= -->
     <section id="tab-granules" class="tab-panel hidden space-y-5">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-bold text-white">Granulat-Spoonfeeding &amp; NPK (max. 15 g/m²)</h2>
-            <p class="text-xs sm:text-sm text-slate-400">ProGreen P56 (16-0-16) · ASS 26 (26-0-0 + 13% S) · DCM Aqua Balance (9-3-12) · High-K P56 (12-0-25)</p>
+            <h2 class="text-lg font-bold text-white">Granulat-Spoonfeeding &amp; NPK-Bilanz</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Max. 15 g/m² pro Gabe · 70% Quarzsand / 30% Rasenerde</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl text-xs font-semibold bg-amber-950/60 text-amber-300 border border-amber-800/70">Regel: ≤ 15 g/m²</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-turf-800/60 bg-turf-950/30 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-turf-200">Sonne &amp; Halbschatten</h3>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-turf-900 text-turf-200">21 m²</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">N</div>
+                <div class="text-base font-extrabold tabular-nums text-white">21,84 g/m²</div>
+              </div>
+              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">P₂O₅</div>
+                <div class="text-base font-extrabold tabular-nums text-white">0,72 g/m²</div>
+              </div>
+              <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">K₂O</div>
+                <div class="text-base font-extrabold tabular-nums text-white">23,73 g/m²</div>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-300"><span>N : K₂O Verhältnis</span><strong class="tabular-nums">1 : 1,09</strong></div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white">Vollschatten (<em>Poa supina</em>)</h3>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200">10 m²</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">N</div>
+                <div class="text-base font-extrabold tabular-nums text-white">14,68 g/m²</div>
+              </div>
+              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">P₂O₅</div>
+                <div class="text-base font-extrabold tabular-nums text-white">0,48 g/m²</div>
+              </div>
+              <div class="bg-slate-900 rounded-xl p-2.5 border border-slate-800">
+                <div class="text-[11px] text-slate-400">K₂O</div>
+                <div class="text-base font-extrabold tabular-nums text-white">18,93 g/m²</div>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-300"><span>N : K₂O Verhältnis</span><strong class="tabular-nums">1 : 1,29</strong></div>
           </div>
         </div>
-        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+
+        <!-- 2 Zonen-Gruppen NPK-Diagramm in g/m² -->
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <h3 class="text-sm font-bold text-white">NPK-Verhältnis nach Zonen (in g/m²)</h3>
+          <div class="w-full h-56 rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
+            <canvas id="chartNpkOverviewTab2" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- Die 4 Granulat-Dünger -->
+        <div class="overflow-x-auto pt-2">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
-                <th class="py-2.5 px-3">Datum</th>
-                <th class="py-2.5 px-3">Produkt (NPK)</th>
-                <th class="py-2.5 px-3">S/HS g/m²</th>
-                <th class="py-2.5 px-3">VS g/m²</th>
+              <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="py-2.5 px-3">Granulat-Dünger</th>
+                <th class="py-2.5 px-3">Analyse</th>
+                <th class="py-2.5 px-3">Gaben / Jahr</th>
+                <th class="py-2.5 px-3">Max. Einzelgabe</th>
+                <th class="py-2.5 px-3">Einsatzzeitraum</th>
               </tr>
             </thead>
-            <tbody id="granuleTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody class="divide-y divide-slate-800/80">
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen ProGreen P56</td><td class="py-2.5 px-3">16-0-16</td><td class="py-2.5 px-3">4×</td><td class="py-2.5 px-3">15 g/m² (S/HS) · 9 g/m² (VS)</td><td class="py-2.5 px-3 text-slate-400">März – Juni</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">ASS 26</td><td class="py-2.5 px-3">26-0-0 + 13% S</td><td class="py-2.5 px-3">2× S/HS · 1× VS</td><td class="py-2.5 px-3">6 g/m² (S/HS) · 4 g/m² (VS)</td><td class="py-2.5 px-3 text-slate-400">April – Juni</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">DCM Aqua Balance</td><td class="py-2.5 px-3">9-3-12</td><td class="py-2.5 px-3">2×</td><td class="py-2.5 px-3">12 g/m² (S/HS) · 8 g/m² (VS)</td><td class="py-2.5 px-3 text-slate-400">Juli – August</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen High-K P56</td><td class="py-2.5 px-3">12-0-25</td><td class="py-2.5 px-3">3×</td><td class="py-2.5 px-3">15 g/m² (beide Zonen)</td><td class="py-2.5 px-3 text-slate-400">Sept. – Okt. (~25.10.)</td></tr>
+            </tbody>
           </table>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-turf-800/60 bg-turf-950/30 p-4 space-y-2">
-            <div class="flex items-center justify-between"><h3 class="font-bold text-turf-300">Sonne &amp; Halbschatten</h3><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-turf-900 text-turf-200">21 m²</span></div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">N</div><div id="shsN" class="text-base font-extrabold text-white tabular-nums">21,84</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">P₂O₅</div><div id="shsP" class="text-base font-extrabold text-white tabular-nums">0,72</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">K₂O</div><div id="shsK" class="text-base font-extrabold text-white tabular-nums">23,73</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-            </div>
-            <div class="flex justify-between text-xs font-semibold text-turf-300 pt-1"><span>N : K₂O Verhältnis</span><span id="shsRatio" class="tabular-nums">1 : 1,09</span></div>
-          </div>
-          <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
-            <div class="flex items-center justify-between"><h3 class="font-bold text-white">Vollschatten (Poa supina)</h3><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-200">10 m²</span></div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">N</div><div id="vsN" class="text-base font-extrabold text-white tabular-nums">14,68</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">P₂O₅</div><div id="vsP" class="text-base font-extrabold text-white tabular-nums">0,48</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-              <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800"><div class="text-[11px] text-slate-400">K₂O</div><div id="vsK" class="text-base font-extrabold text-white tabular-nums">18,93</div><div class="text-[10px] text-slate-500">g/m²</div></div>
-            </div>
-            <div class="flex justify-between text-xs font-semibold text-slate-300 pt-1"><span>N : K₂O Verhältnis</span><span id="vsRatio" class="tabular-nums">1 : 1,29</span></div>
-          </div>
-        </div>
-        <!-- Live NPK Canvas Diagramm (2 Zonen-Gruppen, nur g/m²) -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <h3 class="text-sm font-bold text-white">NPK-Verhältnis nach Zonen (g/m²)</h3>
-            <span class="text-xs text-slate-400">Links: Sonne &amp; HS (N · P · K) · Rechts: Vollschatten (N · P · K)</span>
-          </div>
-          <div class="w-full h-56 rounded-2xl border border-slate-800 bg-slate-950/70 p-3">
-            <canvas id="chartNpkOverview" class="w-full h-full block"></canvas>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: FLÜSSIG, TANKMIX & BIOLOGIE -->
+    <!-- ========================================================= -->
+    <!-- TAB 3: FLÜSSIG, TANKMIX & BIOLOGIE                        -->
+    <!-- ========================================================= -->
     <section id="tab-liquids" class="tab-panel hidden space-y-5">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-5 space-y-3">
         <div>
-          <h2 class="text-lg font-bold text-white">Flüssig, Tankmix &amp; Biologie (2027)</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Klicke auf eine Zeile, um das genaue Mischrezept zu öffnen und bei Bedarf anzupassen.</p>
+          <h2 class="text-lg font-bold text-white">Flüssig, Tankmix &amp; Biologie (Einzeltabelle 2027)</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Klicke auf eine beliebige Zeile, um das <strong>Mischrezept</strong> (z. B. Bottos Frost, Bodenbundle, Primo Maxx II) anzuzeigen oder zu ändern.</p>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-center text-xs">
-          <div class="rounded-xl bg-sky-950/50 border border-sky-800/60 p-2.5"><div class="font-bold text-sky-300">Primo Maxx II</div><div class="text-lg font-extrabold text-white">8×</div></div>
-          <div class="rounded-xl bg-indigo-950/50 border border-indigo-800/60 p-2.5"><div class="font-bold text-indigo-300">Si-Strong</div><div class="text-lg font-extrabold text-white">9×</div></div>
-          <div class="rounded-xl bg-emerald-950/50 border border-emerald-800/60 p-2.5"><div class="font-bold text-emerald-300">Bodenbundle</div><div class="text-lg font-extrabold text-white">8×</div></div>
-          <div class="rounded-xl bg-violet-950/50 border border-violet-800/60 p-2.5"><div class="font-bold text-violet-300">Moss-Stop</div><div class="text-lg font-extrabold text-white">5×</div></div>
-          <div class="rounded-xl bg-amber-950/50 border border-amber-800/60 p-2.5"><div class="font-bold text-amber-300">Tryko Plus</div><div class="text-lg font-extrabold text-white">2×</div></div>
-          <div class="rounded-xl bg-turf-950/50 border border-turf-800/60 p-2.5"><div class="font-bold text-turf-300">Myko Power</div><div class="text-lg font-extrabold text-white">2×</div></div>
-          <div class="rounded-xl bg-slate-800 border border-slate-700 p-2.5"><div class="font-bold text-slate-200">Bottos Frost</div><div class="text-lg font-extrabold text-white">2×</div></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="text-slate-400">Primo Maxx II</div><div class="text-sm font-bold text-white mt-0.5">8× / Jahr</div></div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="text-slate-400">Bottos Si-Strong</div><div class="text-sm font-bold text-white mt-0.5">9× / Jahr</div></div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="text-slate-400">Bodenbundle</div><div class="text-sm font-bold text-white mt-0.5">8× monatlich</div></div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><div class="text-slate-400">LERAVA / Bio / Frost</div><div class="text-sm font-bold text-white mt-0.5">5× / 2+2× / 2×</div></div>
         </div>
-        <div class="overflow-x-auto border border-slate-800 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+      </div>
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
+              <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
                 <th class="py-2.5 px-3 w-12 text-center">OK</th>
-                <th class="py-2.5 px-3">Datum</th>
+                <th class="py-2.5 px-3">Datum / Zeitfenster</th>
                 <th class="py-2.5 px-3">Kategorie</th>
-                <th class="py-2.5 px-3">Produkt / Tankmix (klickbar)</th>
+                <th class="py-2.5 px-3">Produkt / Maßnahme (klickbar)</th>
                 <th class="py-2.5 px-3">Hinweis</th>
               </tr>
             </thead>
-            <tbody id="liquidTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="liquidTableBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: LAGER / INVENTAR -->
+    <!-- ========================================================= -->
+    <!-- TAB 4: LAGER & PRODUKTE                                   -->
+    <!-- ========================================================= -->
     <section id="tab-inventory" class="tab-panel hidden space-y-5">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-white">Lager / Inventar</h2>
-            <p class="text-xs sm:text-sm text-slate-400">Bestand &amp; Notizen werden automatisch in localStorage gespeichert.</p>
-          </div>
-          <input type="text" id="invSearch" placeholder="Produkt suchen..." class="rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm w-full sm:w-64 outline-none focus:ring-2 focus:ring-turf-500" />
-        </div>
-        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+        <h2 class="text-lg font-bold text-white">Lager &amp; vorhandene Produkte</h2>
+        <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
-              <tr class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
-                <th class="py-2.5 px-3">Marke</th>
+              <tr class="bg-slate-950/70 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="py-2.5 px-3">Marke / Kategorie</th>
                 <th class="py-2.5 px-3">Produkt</th>
-                <th class="py-2.5 px-3">Rolle</th>
-                <th class="py-2.5 px-3">Bestand</th>
-                <th class="py-2.5 px-3">Notiz</th>
+                <th class="py-2.5 px-3">Rolle im Rasenplaner 2027</th>
+                <th class="py-2.5 px-3">Status</th>
               </tr>
             </thead>
-            <tbody id="inventoryTableBody" class="divide-y divide-slate-800/70"></tbody>
+            <tbody class="divide-y divide-slate-800/80">
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen</td><td class="py-2.5 px-3">ProGreen P56 (16-0-16)</td><td class="py-2.5 px-3 text-slate-400">Frühjahrs- &amp; Aufbaudünger (4×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">ASS 26</td><td class="py-2.5 px-3">Ammoniumsulfatsalpeter (26-0-0 + 13% S)</td><td class="py-2.5 px-3 text-slate-400">N/S-Impuls vor dem Hochsommer</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">DCM</td><td class="py-2.5 px-3">Aqua Balance (9-3-12)</td><td class="py-2.5 px-3 text-slate-400">Sommer-Spoonfeeding inkl. 3% P₂O₅ (2×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Eurogreen</td><td class="py-2.5 px-3">High-K P56 (12-0-25)</td><td class="py-2.5 px-3 text-slate-400">Herbst-/Kalium-Aufbau (3× bis ~25.10.)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Syngenta</td><td class="py-2.5 px-3">Primo Maxx II</td><td class="py-2.5 px-3 text-slate-400">Wachstumsregler (8×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos</td><td class="py-2.5 px-3">Si-Strong (0-0-12)</td><td class="py-2.5 px-3 text-slate-400">Silizium &amp; Kalium (9×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Bottos</td><td class="py-2.5 px-3">Frost (0-0-15)</td><td class="py-2.5 px-3 text-slate-400">Kälte- &amp; Winterschutz (2×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">HuminTech / Bottos</td><td class="py-2.5 px-3">LiqHumus 18 · Fulvagra 25 · HuminIron Fe · Water X</td><td class="py-2.5 px-3 text-slate-400">Monatliches Bodenbundle (8×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">LERAVA</td><td class="py-2.5 px-3">Moss-Stop (flüssig)</td><td class="py-2.5 px-3 text-slate-400">Moos-Management (5×)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+              <tr><td class="py-2.5 px-3 font-semibold text-white">Biologie</td><td class="py-2.5 px-3">Tryko Plus · Myko Power (+ EM)</td><td class="py-2.5 px-3 text-slate-400">Bodeninokula (je 2×/Jahr)</td><td class="py-2.5 px-3 text-turf-400">vorhanden</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 5: DIAGRAMME & VERHÄLTNISSE -->
+    <!-- ========================================================= -->
+    <!-- TAB 5: DIAGRAMM & VERHÄLTNISSE (NUR g/m²)                 -->
+    <!-- ========================================================= -->
     <section id="tab-charts" class="tab-panel hidden space-y-5">
-      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-5">
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-white">Diagramme &amp; Verhältnisse (nur g/m²)</h2>
-          <p class="text-xs sm:text-sm text-slate-400">Getrennte Übersicht der 4 Granulat-Dünger für Sonne &amp; Halbschatten (21 m²) und Vollschatten (10 m²).</p>
+          <h2 class="text-lg font-bold text-white">NPK-Diagramme (übersichtlich in g/m²)</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Getrennte Darstellung der Granulat-Nährstoffe für Sonne &amp; Halbschatten (21 m²) und Vollschatten (10 m²) ohne Gesamtgramm.</p>
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="rounded-2xl border border-turf-800/60 bg-turf-950/20 p-4">
-            <h3 class="text-sm font-bold text-turf-300 mb-2">Sonne &amp; Halbschatten (21 m²) – g/m²</h3>
-            <div class="w-full h-64"><canvas id="chartShsOnly" class="w-full h-full block"></canvas></div>
+          <div class="rounded-2xl border border-turf-800/60 bg-slate-950/70 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-turf-200">Sonne &amp; Halbschatten (21 m²)</h3>
+              <span class="text-xs font-bold text-turf-400 tabular-nums">N : K₂O = 1 : 1,09</span>
+            </div>
+            <div class="w-full h-64"><canvas id="chartNpkShs" class="w-full h-full block"></canvas></div>
           </div>
-          <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <h3 class="text-sm font-bold text-white mb-2">Vollschatten (10 m²) – g/m²</h3>
-            <div class="w-full h-64"><canvas id="chartVsOnly" class="w-full h-full block"></canvas></div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-white">Vollschatten (10 m²)</h3>
+              <span class="text-xs font-bold text-slate-300 tabular-nums">N : K₂O = 1 : 1,29</span>
+            </div>
+            <div class="w-full h-64"><canvas id="chartNpkVs" class="w-full h-full block"></canvas></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 6: FÜR GEMINI KOPIEREN -->
+    <!-- ========================================================= -->
+    <!-- TAB 6: FÜR GEMINI KOPIEREN                                -->
+    <!-- ========================================================= -->
     <section id="tab-gemini" class="tab-panel hidden space-y-5">
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-white">Für Gemini kopieren</h2>
-            <p class="text-xs sm:text-sm text-slate-400">Kein API-Key nötig: Bereiche auswählen und mit 1 Klick in die Gemini App einfügen.</p>
+            <p class="text-xs sm:text-sm text-slate-400">Kein API-Key nötig: Wähle die gewünschten Bereiche und kopiere sie mit 1 Klick in die Gemini-App.</p>
           </div>
-          <button type="button" id="btnCopyGemini" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white cursor-pointer shrink-0">In Zwischenablage kopieren</button>
+          <button type="button" id="btnCopyForGemini" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">Auswahl für Gemini kopieren</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm">
-          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="gemAreas" checked class="gem-chk w-4 h-4 rounded text-turf-500" /><span>Flächen &amp; KPIs</span></label>
-          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="gemFert" checked class="gem-chk w-4 h-4 rounded text-turf-500" /><span>Dünger- &amp; Nährstoffdaten</span></label>
-          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="gemGts" checked class="gem-chk w-4 h-4 rounded text-turf-500" /><span>GTS-Zähler &amp; nächste Termine</span></label>
-          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="gemEcowitt" checked class="gem-chk w-4 h-4 rounded text-turf-500" /><span>Ecowitt-Sensordaten</span></label>
-          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="gemForecast" checked class="gem-chk w-4 h-4 rounded text-turf-500" /><span>5-Tage-Wettervorhersage</span></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 text-xs sm:text-sm">
+          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiFert" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>Dünger &amp; Nährstoffdaten</span></label>
+          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiGts" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>GTS-Zähler &amp; Termine</span></label>
+          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiEco" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>Ecowitt-Sensordaten</span></label>
+          <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="chkGeminiFc" checked class="gemini-opt w-4 h-4 rounded text-turf-500" /><span>5-Tage-Wettervorhersage</span></label>
         </div>
-        <textarea id="geminiPreview" readonly rows="13" class="w-full rounded-2xl border border-slate-800 bg-slate-950 p-4 text-xs sm:text-sm font-mono text-slate-200 outline-none"></textarea>
+        <textarea id="geminiCopyPreview" readonly rows="12" class="w-full rounded-2xl border border-slate-800 bg-slate-950 p-4 text-xs sm:text-sm font-mono text-slate-200 focus:outline-none"></textarea>
       </div>
     </section>
 
-    <!-- TAB 7: ECOWITT & 5-TAGE-WETTER -->
-    <section id="tab-ecowitt" class="tab-panel hidden space-y-5">
+    <!-- ========================================================= -->
+    <!-- TAB 7: ECOWITT & 5-TAGE-WETTER                            -->
+    <!-- ========================================================= -->
+    <section id="tab-weather" class="tab-panel hidden space-y-5">
+      <!-- Ecowitt Cloud API v3 -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold text-white">Ecowitt Cloud API v3 &amp; Sensordaten</h2>
-            <p class="text-xs text-slate-400">Speichert automatisch in localStorage sowie im JSON-Export/Import.</p>
+            <p class="text-xs sm:text-sm text-slate-400">Einmalig API-Daten eintragen oder Sensorfelder manuell pflegen – alles wird lokal und im JSON-Export gesichert.</p>
           </div>
-          <span id="ecoSavedBadge" class="text-xs font-semibold text-turf-300 bg-turf-950/60 border border-turf-800 px-3 py-1 rounded-full">Noch nicht gespeichert</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btnEcowittFetch" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer">↻ Live von Ecowitt API abrufen</button>
+            <button type="button" id="btnEcowittSave" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">Ecowitt-Daten speichern</button>
+          </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Application Key</label><input type="text" id="ecoAppKey" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">API Key</label><input type="text" id="ecoApiKey" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">MAC-Adresse</label><input type="text" id="ecoMac" placeholder="AA:BB:CC:DD:EE:FF" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm" /></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label for="ecoAppKey" class="block text-xs font-semibold text-slate-400 mb-1">Application Key</label>
+            <input type="text" id="ecoAppKey" placeholder="z. B. A1B2C3..." class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label for="ecoApiKey" class="block text-xs font-semibold text-slate-400 mb-1">API Key</label>
+            <input type="password" id="ecoApiKey" placeholder="ecowitt.net API Key" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label for="ecoMac" class="block text-xs font-semibold text-slate-400 mb-1">MAC-Adresse Gateway</label>
+            <input type="text" id="ecoMac" placeholder="XX:XX:XX:XX:XX:XX" class="w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnEcoFetch" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white cursor-pointer">↻ Live von Ecowitt API abrufen</button>
-          <button type="button" id="btnEcoSave" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 cursor-pointer">Ecowitt-Daten speichern</button>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Outdoor (°C / %)</label><input type="text" id="ecoOutdoor" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Boden CH1 (°C / %)</label><input type="text" id="ecoSoil1" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">CH2 Feuchte (%)</label><input type="text" id="ecoSoil2" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Indoor (°C / %)</label><input type="text" id="ecoIndoor" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Taupunkt / VPD</label><input type="text" id="ecoDewVpd" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Solar / UVI</label><input type="text" id="ecoSolar" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Wind / Böen</label><input type="text" id="ecoWind" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Luftdruck (hPa)</label><input type="text" id="ecoPressure" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Regen heute (mm)</label><input type="text" id="ecoRainDay" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
-          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Regen Jahr (mm)</label><input type="text" id="ecoRainYear" class="eco-inp w-full rounded-xl border border-slate-700 bg-slate-800 text-white px-3 py-2 text-sm" /></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pt-2">
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Outdoor (°C / %)</label><input id="ecoOutdoor" type="text" placeholder="z. B. 11,4 °C / 62 %" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Boden (°C / %)</label><input id="ecoSoil" type="text" placeholder="z. B. 7,8 °C / 38 %" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">CH2 (Schatten/Probe)</label><input id="ecoCh2" type="text" placeholder="z. B. 8,2 °C / 44 %" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Indoor (°C / %)</label><input id="ecoIndoor" type="text" placeholder="z. B. 20,5 °C / 48 %" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Taupunkt / VPD</label><input id="ecoDewVpd" type="text" placeholder="z. B. 4,1 °C / 0,51 kPa" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Solar / UVI</label><input id="ecoSolar" type="text" placeholder="z. B. 320 W/m² / UVI 2" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Wind / Böen</label><input id="ecoWind" type="text" placeholder="z. B. 5,4 / 9,8 km/h" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">Luftdruck (hPa)</label><input id="ecoPressure" type="text" placeholder="z. B. 1018,2 hPa" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
+          <div class="col-span-2 sm:col-span-1"><label class="block text-[11px] font-semibold text-slate-400 mb-1">Regen heute / Jahr</label><input id="ecoRain" type="text" placeholder="z. B. 0,0 mm / 12,4 mm" class="eco-field w-full rounded-xl border border-slate-700 bg-slate-950 text-white px-3 py-2 text-xs sm:text-sm outline-none" /></div>
         </div>
       </div>
 
-      <!-- 5-Tage-Wettervorhersage (Open-Meteo) -->
+      <!-- Bildliche 5-Tage-Wettervorhersage (Open-Meteo Dorf Tirol) -->
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-bold text-white">5-Tage-Wettervorhersage · Dorf Tirol (46.69° N, 11.15° O)</h2>
-            <p class="text-xs text-slate-400">Live-Abruf über Open-Meteo (ohne API-Key).</p>
+            <h2 class="text-lg font-bold text-white">5-Tage-Wettervorhersage · Dorf Tirol</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Open-Meteo (46.69° N, 11.15° O) · ohne API-Key</p>
           </div>
-          <button type="button" id="btnFetchWeather" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white cursor-pointer">↻ Wetter aktualisieren</button>
+          <button type="button" id="btnFetchForecast" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-turf-600 hover:bg-turf-500 text-white transition cursor-pointer">↻ 5-Tage-Wetter laden</button>
         </div>
-        <div id="forecastGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="col-span-full text-center text-sm text-slate-400 py-6">Klicke auf „↻ Wetter aktualisieren“, um die 5-Tage-Vorhersage zu laden.</div>
+        <div id="forecastGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="col-span-full text-xs sm:text-sm text-slate-400 py-4 text-center rounded-xl bg-slate-950/60 border border-slate-800">
+            Klicke auf „↻ 5-Tage-Wetter laden“, um die aktuelle Vorhersage mit Wetter-Icons abzurufen.
+          </div>
         </div>
       </div>
     </section>
@@ -437,110 +557,80 @@
   <script>
     (function () {
       'use strict';
-      const STORAGE_KEY = 'rasenplaner_2027_dorf_tirol_dark_v1';
-      const GRANULE_SPECS = {
-        progreen: { id: 'progreen', name: 'Eurogreen ProGreen P56', npk: '16-0-16', n: 0.16, p: 0, k: 0.16 },
-        ass26: { id: 'ass26', name: 'ASS 26', npk: '26-0-0 + 13% S', n: 0.26, p: 0, k: 0 },
-        aquabalance: { id: 'aquabalance', name: 'DCM Aqua Balance', npk: '9-3-12', n: 0.09, p: 0.03, k: 0.12 },
-        highk: { id: 'highk', name: 'Eurogreen High-K P56', npk: '12-0-25', n: 0.12, p: 0, k: 0.25 }
-      };
 
-      const DEFAULT_INVENTORY = [
-        { brand: 'Eurogreen', product: 'ProGreen P56 (16-0-16)', role: 'Frühjahr & Aufbau (max. 15 g/m²)', stock: 'vorhanden', note: '4× im Jahr' },
-        { brand: 'Standard', product: 'ASS 26 (26-0-0 + 13% S)', role: 'N- & Schwefel-Impuls', stock: 'vorhanden', note: '2× Frühjahr' },
-        { brand: 'DCM', product: 'Aqua Balance (9-3-12)', role: 'Sommer mit 3% P₂O₅', stock: 'vorhanden', note: '2× Sommer' },
-        { brand: 'Eurogreen', product: 'High-K P56 (12-0-25)', role: 'Herbst-Kalium (3 Etappen)', stock: 'vorhanden', note: 'Sept–Okt' },
-        { brand: 'Syngenta', product: 'Primo Maxx II', role: 'Wuchsregler (8×)', stock: 'vorhanden', note: '2,0 ml S/HS · 0,8 ml VS' },
-        { brand: 'Bottos', product: 'Si-Strong (0-0-12)', role: 'Silizium & Kalium (9×)', stock: 'vorhanden', note: 'Immer solo sprühen!' },
-        { brand: 'Bottos', product: 'Frost (0-0-15)', role: 'Winterschutz (2×)', stock: 'vorhanden', note: 'März & Nov.' },
-        { brand: 'Bottos', product: 'Water X', role: 'Bodenbundle-Benetzung', stock: 'vorhanden', note: '15,5 ml zuletzt einrühren' },
-        { brand: 'HuminTech', product: 'LiqHumus 18', role: 'Bodenbundle (8×)', stock: 'vorhanden', note: '31,0 ml / 31 m²' },
-        { brand: 'HuminTech', product: 'Fulvagra 25', role: 'Bodenbundle (8×)', stock: 'vorhanden', note: '15,5 ml / 31 m²' },
-        { brand: 'HuminTech', product: 'HuminIron Fe', role: 'Bodenbundle (8×)', stock: 'vorhanden', note: '15,5 ml / 31 m²' },
-        { brand: 'LERAVA', product: 'Moss-Stop (flüssig)', role: 'Moos-Pflege (5×)', stock: 'vorhanden', note: '0,5 ml/m²' },
-        { brand: 'DIMIKRO', product: 'EM / Tryko Plus / Myko Power', role: 'Bodenbiologie', stock: 'vorhanden', note: 'Solo einwässern' },
-        { brand: 'Rasen Doktor', product: 'Taufrei / Sonnenschein / Narbendicht', role: 'Tankmix-Zusätze', stock: 'vorhanden', note: 'Für Primo-Grundmischung' },
-        { brand: 'ARENA', product: 'TurfBooster+ / Support / IronShot', role: 'Biostimulanzien', stock: 'vorhanden', note: 'Bei Stress / Bedarf' }
-      ];
+      const STORAGE_KEY = 'rasenplaner_2027_dorf_tirol_full_v1';
+      const MONTHS = ['', 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
       function defaultRecipe(title, category) {
-        const n = (title || '').toLowerCase();
-        if (n.includes('frost')) return 'Bottos Frost (0-0-15)\n• Wasser: 3,0 l (2,0 l S/HS · 1,0 l VS)\n• Bei 0–8 °C Luft, ca. 5 °C Boden auf trockene Halme sprühen.';
-        if (n.includes('bodenbundle') || category === 'Bodenbundle') return 'Bodenbundle (1,0 l/m² = 31 l Gesamt · 21 l S/HS · 10 l VS)\n1. Wasser vorlegen\n2. LiqHumus 18 (31,0 ml)\n3. Fulvagra 25 (15,5 ml)\n4. HuminIron Fe (15,5 ml)\n5. Water X (15,5 ml) ZULETZT einrühren\n• Sofort gießen & leicht nachwässern.';
-        if (n.includes('primo')) return 'Primo Maxx II Tankmischung (3,0 l Gesamt)\n• S/HS (2,0 l): 2,0 ml Primo Maxx II\n• VS (1,0 l): 0,8 ml Primo Maxx II\n• Zusätze: Sonnenschein (15 ml), Narbendicht (15 ml), Amino Power Plus (4,5 ml), Taufrei (2 ml)\n• Auf trockene Halme sprühen.';
-        if (n.includes('si-strong')) return 'Bottos Si-Strong (0-0-12) – IMMER SOLO!\n• Wasser: 2,5–3,0 l (2/3 S/HS · 1/3 VS)\n• Nicht mit Primo Maxx II oder Moss-Stop mischen.';
-        if (n.includes('moss-stop')) return 'LERAVA Moss-Stop (flüssig)\n• Dosierung: 0,5 ml/m² (ca. 6–13 ml / 31 m²)\n• Versetzt zu Bodenbundle & Biologie ausbringen.';
-        if (n.includes('tryko')) return 'Tryko Plus (+ EM) – SOLO einwässern\n• 10 ml Tryko Plus + ~30 ml EM (2/3 S/HS · 1/3 VS)\n• ≥ 14 Tage Puffer zu ASS 26.';
-        if (n.includes('myko')) return 'Myko Power (+ EM) – SOLO einwässern\n• 12,5 ml Myko Power + ~30 ml EM (2/3 S/HS · 1/3 VS)\n• Ab ~10 °C Bodentemperatur.';
-        return 'Eigenes Mischrezept hier eintragen...';
+        const t = (title || '').toLowerCase();
+        if (t.includes('frost')) return 'Bottos Frost (0-0-15)\n• 2/3 für Sonne & HS (21 m²), 1/3 für Vollschatten (10 m²)\n• Bei 0–8 °C Luft- und ca. 5 °C Bodentemperatur sprühen.';
+        if (t.includes('bodenbundle')) return 'Monatliches Bodenbundle (31 l Wasser = 1 l/m²):\n• LiqHumus 18: 31,0 ml\n• Fulvagra 25: 15,5 ml\n• HuminIron Fe: 15,5 ml\n• Water X: 15,5 ml (zuletzt einrühren)\n• Gut einwässern (21 l S/HS · 10 l VS).';
+        if (t.includes('primo')) return 'Primo Maxx II-Tankmischung (3,0 l Wasser):\n• S/HS (2,0 l): 2,0 ml Primo Maxx II\n• VS (1,0 l): 0,8 ml Primo Maxx II\n• Auf trockene Halme sprühen; getrennt von Si-Strong.';
+        if (t.includes('si-strong')) return 'Bottos Si-Strong (0-0-12):\n• Eigener Spritzgang (2,5–3,0 l Wasser)\n• 2/3 S/HS · 1/3 VS\n• Versetzt zu Primo Maxx II & Moss-Stop.';
+        if (t.includes('moss-stop') || t.includes('lerava')) return 'LERAVA Moss-Stop (flüssig):\n• 0,5 ml/m² (ca. 6–13 ml auf 31 m²)\n• Versetzt zum Bodenbundle ausbringen.';
+        if (t.includes('tryko')) return 'Tryko Plus (+ EM, solo):\n• 10 ml Tryko Plus + ~30 ml EM\n• 2/3 S/HS · 1/3 VS, solo einwässern (≥ 14 Tage Puffer).';
+        if (t.includes('myko')) return 'Myko Power (+ EM, solo):\n• 12,5 ml Myko Power + ~30 ml EM\n• Ab ~10 °C Bodentemperatur solo einwässern.';
+        if (category === 'Granulat') return `${title}\n• Max. 15 g/m² Spoonfeeding einhalten.\n• Nach dem Streuen direkt einwässern.`;
+        return '';
       }
+
+      const DEFAULT_TASKS = [
+        { id: 't01', month: 3, date: '2027-03-06', window: 'März W1', category: 'Frost', title: 'Bottos Frost (0-0-15) – 1/2', note: 'Vor Wachstumsstart bei 0–8 °C' },
+        { id: 't02', month: 3, date: '2027-03-13', window: 'März W2', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 1/4', note: '15 g/m² S/HS · 9 g/m² VS' },
+        { id: 't03', month: 3, date: '2027-03-14', window: 'März W2', category: 'Bodenbundle', title: 'Bodenbundle 1/8', note: 'LiqHumus · Fulvagra · HuminIron · Water X' },
+        { id: 't04', month: 3, date: '2027-03-26', window: 'März W4', category: 'Flüssig', title: 'Primo Maxx II – 1/8', note: '2,0 ml S/HS · 0,8 ml VS' },
+        { id: 't05', month: 4, date: '2027-04-02', window: 'April W1', category: 'Flüssig', title: 'Bottos Si-Strong – 1/9', note: 'Eigener Spritzgang' },
+        { id: 't06', month: 4, date: '2027-04-09', window: 'April W2', category: 'Moos', title: 'LERAVA Moss-Stop – 1/5', note: '6-Wochen-Takt' },
+        { id: 't07', month: 4, date: '2027-04-10', window: 'April W2', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 2/4', note: '15 g/m² S/HS · 9 g/m² VS' },
+        { id: 't08', month: 4, date: '2027-04-11', window: 'April W2', category: 'Bodenbundle', title: 'Bodenbundle 2/8', note: 'Monatliche Bodenpflege' },
+        { id: 't09', month: 4, date: '2027-04-16', window: 'April W3', category: 'Flüssig', title: 'Primo Maxx II – 2/8', note: 'Ca. alle 3 Wochen' },
+        { id: 't10', month: 4, date: '2027-04-23', window: 'April W4', category: 'Flüssig', title: 'Bottos Si-Strong – 2/9', note: 'Eigener Spritzgang' },
+        { id: 't11', month: 4, date: '2027-04-24', window: 'April W4', category: 'Granulat', title: 'ASS 26 – 1. Gabe', note: '6 g/m² S/HS · 4 g/m² VS' },
+        { id: 't12', month: 5, date: '2027-05-08', window: 'Mai W2', category: 'Biologie', title: 'Tryko Plus (+ EM) – 1/2', note: '14 Tage Puffer nach ASS 26' },
+        { id: 't13', month: 5, date: '2027-05-14', window: 'Mai W3', category: 'Flüssig', title: 'Primo Maxx II – 3/8', note: 'Wuchsregler' },
+        { id: 't14', month: 5, date: '2027-05-15', window: 'Mai W3', category: 'Flüssig', title: 'Bottos Si-Strong – 3/9', note: 'Getrennt von Primo' },
+        { id: 't15', month: 5, date: '2027-05-21', window: 'Mai W4', category: 'Moos', title: 'LERAVA Moss-Stop – 2/5', note: '+6 Wochen' },
+        { id: 't16', month: 5, date: '2027-05-22', window: 'Mai W4', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 3/4', note: '15 g/m² S/HS · 9 g/m² VS' },
+        { id: 't17', month: 5, date: '2027-05-23', window: 'Mai W4', category: 'Bodenbundle', title: 'Bodenbundle 3/8', note: 'Monatliche Bodenpflege' },
+        { id: 't18', month: 6, date: '2027-06-05', window: 'Juni W1', category: 'Granulat', title: 'ASS 26 – 2. Gabe (nur S/HS)', note: '6 g/m² S/HS' },
+        { id: 't19', month: 6, date: '2027-06-11', window: 'Juni W2', category: 'Flüssig', title: 'Primo Maxx II – 4/8', note: 'Wuchsregler' },
+        { id: 't20', month: 6, date: '2027-06-12', window: 'Juni W2', category: 'Biologie', title: 'Myko Power (+ EM) – 1/2', note: 'Solo einwässern' },
+        { id: 't21', month: 6, date: '2027-06-13', window: 'Juni W2', category: 'Flüssig', title: 'Bottos Si-Strong – 4/9', note: 'Eigener Spritzgang' },
+        { id: 't22', month: 6, date: '2027-06-19', window: 'Juni W3', category: 'Granulat', title: 'Eurogreen ProGreen P56 – 4/4', note: '15 g/m² S/HS · 9 g/m² VS' },
+        { id: 't23', month: 6, date: '2027-06-20', window: 'Juni W3', category: 'Bodenbundle', title: 'Bodenbundle 4/8', note: 'Monatliche Bodenpflege' },
+        { id: 't24', month: 7, date: '2027-07-02', window: 'Juli W1', category: 'Flüssig', title: 'Primo Maxx II – 5/8', note: 'Abends sprühen' },
+        { id: 't25', month: 7, date: '2027-07-03', window: 'Juli W1', category: 'Flüssig', title: 'Bottos Si-Strong – 5/9', note: 'Eigener Spritzgang' },
+        { id: 't26', month: 7, date: '2027-07-09', window: 'Juli W2', category: 'Moos', title: 'LERAVA Moss-Stop – 3/5', note: '+6 Wochen' },
+        { id: 't27', month: 7, date: '2027-07-10', window: 'Juli W2', category: 'Granulat', title: 'DCM Aqua Balance – 1/2', note: '12 g/m² S/HS · 8 g/m² VS' },
+        { id: 't28', month: 7, date: '2027-07-11', window: 'Juli W2', category: 'Bodenbundle', title: 'Bodenbundle 5/8', note: 'Monatliche Bodenpflege' },
+        { id: 't29', month: 7, date: '2027-07-23', window: 'Juli W4', category: 'Flüssig', title: 'Primo Maxx II – 6/8', note: 'Wuchsregler' },
+        { id: 't30', month: 7, date: '2027-07-24', window: 'Juli W4', category: 'Flüssig', title: 'Bottos Si-Strong – 6/9', note: 'Eigener Spritzgang' },
+        { id: 't31', month: 8, date: '2027-08-07', window: 'Aug. W1', category: 'Biologie', title: 'Tryko Plus (+ EM) – 2/2', note: 'Solo einwässern' },
+        { id: 't32', month: 8, date: '2027-08-14', window: 'Aug. W2', category: 'Granulat', title: 'DCM Aqua Balance – 2/2', note: '12 g/m² S/HS · 8 g/m² VS' },
+        { id: 't33', month: 8, date: '2027-08-15', window: 'Aug. W2', category: 'Bodenbundle', title: 'Bodenbundle 6/8', note: 'Monatliche Bodenpflege' },
+        { id: 't34', month: 8, date: '2027-08-20', window: 'Aug. W3', category: 'Flüssig', title: 'Primo Maxx II – 7/8', note: 'Wuchsregler' },
+        { id: 't35', month: 8, date: '2027-08-21', window: 'Aug. W3', category: 'Flüssig', title: 'Bottos Si-Strong – 7/9', note: 'Eigener Spritzgang' },
+        { id: 't36', month: 8, date: '2027-08-27', window: 'Aug. W4', category: 'Moos', title: 'LERAVA Moss-Stop – 4/5', note: '+6 Wochen' },
+        { id: 't37', month: 9, date: '2027-09-04', window: 'Sept. W1', category: 'Granulat', title: 'Eurogreen High-K P56 – 1/3', note: '15 g/m² beide Zonen' },
+        { id: 't38', month: 9, date: '2027-09-05', window: 'Sept. W1', category: 'Bodenbundle', title: 'Bodenbundle 7/8', note: 'Monatliche Bodenpflege' },
+        { id: 't39', month: 9, date: '2027-09-11', window: 'Sept. W2', category: 'Flüssig', title: 'Primo Maxx II – 8/8 (letztes)', note: 'Abschluss Wuchsregler' },
+        { id: 't40', month: 9, date: '2027-09-12', window: 'Sept. W2', category: 'Flüssig', title: 'Bottos Si-Strong – 8/9', note: 'Eigener Spritzgang' },
+        { id: 't41', month: 9, date: '2027-09-18', window: 'Sept. W3', category: 'Granulat', title: 'Eurogreen High-K P56 – 2/3', note: '15 g/m² beide Zonen' },
+        { id: 't42', month: 9, date: '2027-09-25', window: 'Sept. W4', category: 'Biologie', title: 'Myko Power (+ EM) – 2/2', note: 'Solo einwässern' },
+        { id: 't43', month: 10, date: '2027-10-01', window: 'Okt. W1', category: 'Flüssig', title: 'Bottos Si-Strong – 9/9 (letztes)', note: 'Herbstabschluss' },
+        { id: 't44', month: 10, date: '2027-10-08', window: 'Okt. W2', category: 'Moos', title: 'LERAVA Moss-Stop – 5/5 (letztes)', note: '+6 Wochen' },
+        { id: 't45', month: 10, date: '2027-10-16', window: 'Okt. W3', category: 'Granulat', title: 'Eurogreen High-K P56 – 3/3', note: '15 g/m² bis ~25.10.' },
+        { id: 't46', month: 10, date: '2027-10-17', window: 'Okt. W3', category: 'Bodenbundle', title: 'Bodenbundle 8/8 (letztes)', note: 'Letzte Bodenpflege 2027' },
+        { id: 't47', month: 11, date: '2027-11-06', window: 'Nov. W1', category: 'Frost', title: 'Bottos Frost (0-0-15) – 2/2', note: 'Winterabschluss' }
+      ].map(t => Object.assign({}, t, { done: false, recipe: defaultRecipe(t.title, t.category) }));
 
       function createDefaultState() {
         return {
           calMonth: 1,
-          gts: { start: '2027-01-01', end: '2027-03-31', target: 200, entries: [] },
-          granuleApps: [
-            { id: 'g1', date: '2027-03-13', specId: 'progreen', shs: 15, vs: 10 },
-            { id: 'g2', date: '2027-04-10', specId: 'progreen', shs: 15, vs: 10 },
-            { id: 'g3', date: '2027-04-24', specId: 'ass26', shs: 12, vs: 8 },
-            { id: 'g4', date: '2027-05-22', specId: 'progreen', shs: 15, vs: 10 },
-            { id: 'g5', date: '2027-06-05', specId: 'ass26', shs: 6, vs: 0 },
-            { id: 'g6', date: '2027-06-19', specId: 'progreen', shs: 15, vs: 10 },
-            { id: 'g7', date: '2027-07-10', specId: 'aquabalance', shs: 12, vs: 8 },
-            { id: 'g8', date: '2027-08-07', specId: 'aquabalance', shs: 12, vs: 8 },
-            { id: 'g9', date: '2027-09-04', specId: 'highk', shs: 15, vs: 15 },
-            { id: 'g10', date: '2027-09-18', specId: 'highk', shs: 15, vs: 15 },
-            { id: 'g11', date: '2027-10-16', specId: 'highk', shs: 15, vs: 15 }
-          ],
-          tasks: [
-            { id: 't01', month: 1, date: '2027-01-15', window: 'Jan. W2', category: 'Pflege', title: 'Bodenprobe (21 m² S/HS)', note: 'Zielhumus ca. 2,5 % prüfen', done: false, recipe: '' },
-            { id: 't02', month: 2, date: '2027-02-15', window: 'Feb. W2', category: 'Pflege', title: 'GTS-Check & Geräteprüfung', note: 'Spritzdüsen & Streuer prüfen', done: false, recipe: '' },
-            { id: 't03', month: 3, date: '2027-03-05', window: 'März W1', category: 'Flüssig', title: 'Bottos Frost (0-0-15) – 1/2', note: 'Kühler Saisonstart', done: false, recipe: '' },
-            { id: 't04', month: 3, date: '2027-03-13', window: 'März W2', category: 'Granulat', title: 'ProGreen P56 – 1. Gabe', note: 'S/HS 15 · VS 10 g/m²', done: false, recipe: '' },
-            { id: 't05', month: 3, date: '2027-03-14', window: 'März W2', category: 'Bodenbundle', title: 'Bodenbundle (1/8)', note: 'LiqHumus/Fulvagra/Fe/Water X', done: false, recipe: '' },
-            { id: 't06', month: 3, date: '2027-03-26', window: 'März W4', category: 'Flüssig', title: 'Primo Maxx II – 1/8', note: 'Trockene Halme', done: false, recipe: '' },
-            { id: 't07', month: 4, date: '2027-04-02', window: 'April W1', category: 'Flüssig', title: 'Bottos Si-Strong – 1/9', note: 'Immer solo sprühen', done: false, recipe: '' },
-            { id: 't08', month: 4, date: '2027-04-09', window: 'April W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 1/5', note: '0,5 ml/m²', done: false, recipe: '' },
-            { id: 't09', month: 4, date: '2027-04-10', window: 'April W2', category: 'Granulat', title: 'ProGreen P56 – 2. Gabe', note: 'S/HS 15 · VS 10 g/m²', done: false, recipe: '' },
-            { id: 't10', month: 4, date: '2027-04-11', window: 'April W2', category: 'Bodenbundle', title: 'Bodenbundle (2/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't11', month: 4, date: '2027-04-16', window: 'April W3', category: 'Flüssig', title: 'Primo Maxx II – 2/8', note: 'Ca. 21-Tage-Takt', done: false, recipe: '' },
-            { id: 't12', month: 4, date: '2027-04-24', window: 'April W4', category: 'Granulat', title: 'ASS 26 – 1. Gabe', note: 'S/HS 12 · VS 8 g/m²', done: false, recipe: '' },
-            { id: 't13', month: 4, date: '2027-04-25', window: 'April W4', category: 'Flüssig', title: 'Bottos Si-Strong – 2/9', note: 'Solo sprühen', done: false, recipe: '' },
-            { id: 't14', month: 5, date: '2027-05-08', window: 'Mai W2', category: 'Biologie', title: 'Tryko Plus (+ EM) – 1/2', note: '≥ 14 Tage Puffer nach ASS 26', done: false, recipe: '' },
-            { id: 't15', month: 5, date: '2027-05-14', window: 'Mai W3', category: 'Flüssig', title: 'Primo Maxx II – 3/8 & Si-Strong – 3/9', note: 'Getrennt sprühen', done: false, recipe: '' },
-            { id: 't16', month: 5, date: '2027-05-21', window: 'Mai W4', category: 'Flüssig', title: 'LERAVA Moss-Stop – 2/5', note: '6-Wochen-Takt', done: false, recipe: '' },
-            { id: 't17', month: 5, date: '2027-05-22', window: 'Mai W4', category: 'Granulat', title: 'ProGreen P56 – 3. Gabe', note: 'S/HS 15 · VS 10 g/m²', done: false, recipe: '' },
-            { id: 't18', month: 5, date: '2027-05-23', window: 'Mai W4', category: 'Bodenbundle', title: 'Bodenbundle (3/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't19', month: 6, date: '2027-06-05', window: 'Juni W1', category: 'Granulat', title: 'ASS 26 – 2. Gabe (nur S/HS)', note: 'S/HS 6 · VS 0 g/m²', done: false, recipe: '' },
-            { id: 't20', month: 6, date: '2027-06-11', window: 'Juni W2', category: 'Flüssig', title: 'Primo Maxx II – 4/8 & Si-Strong – 4/9', note: 'Versetzt ausbringen', done: false, recipe: '' },
-            { id: 't21', month: 6, date: '2027-06-12', window: 'Juni W2', category: 'Biologie', title: 'Myko Power (+ EM) – 1/2', note: 'Ab ~10 °C Boden', done: false, recipe: '' },
-            { id: 't22', month: 6, date: '2027-06-19', window: 'Juni W3', category: 'Granulat', title: 'ProGreen P56 – 4. Gabe', note: 'S/HS 15 · VS 10 g/m²', done: false, recipe: '' },
-            { id: 't23', month: 6, date: '2027-06-20', window: 'Juni W3', category: 'Bodenbundle', title: 'Bodenbundle (4/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't24', month: 7, date: '2027-07-02', window: 'Juli W1', category: 'Flüssig', title: 'Primo Maxx II – 5/8 & Si-Strong – 5/9', note: 'Kühle Abendstunden', done: false, recipe: '' },
-            { id: 't25', month: 7, date: '2027-07-09', window: 'Juli W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 3/5', note: '6-Wochen-Takt', done: false, recipe: '' },
-            { id: 't26', month: 7, date: '2027-07-10', window: 'Juli W2', category: 'Granulat', title: 'DCM Aqua Balance – 1. Gabe', note: 'S/HS 12 · VS 8 g/m²', done: false, recipe: '' },
-            { id: 't27', month: 7, date: '2027-07-11', window: 'Juli W2', category: 'Bodenbundle', title: 'Bodenbundle (5/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't28', month: 7, date: '2027-07-23', window: 'Juli W4', category: 'Flüssig', title: 'Primo Maxx II – 6/8 & Si-Strong – 6/9', note: 'Getrennt ausbringen', done: false, recipe: '' },
-            { id: 't29', month: 8, date: '2027-08-01', window: 'Aug. W1', category: 'Biologie', title: 'Tryko Plus (+ EM) – 2/2', note: 'Solo einwässern', done: false, recipe: '' },
-            { id: 't30', month: 8, date: '2027-08-07', window: 'Aug. W2', category: 'Granulat', title: 'DCM Aqua Balance – 2. Gabe', note: 'S/HS 12 · VS 8 g/m²', done: false, recipe: '' },
-            { id: 't31', month: 8, date: '2027-08-08', window: 'Aug. W2', category: 'Bodenbundle', title: 'Bodenbundle (6/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't32', month: 8, date: '2027-08-14', window: 'Aug. W3', category: 'Flüssig', title: 'Primo Maxx II – 7/8 & Si-Strong – 7/9', note: 'Getrennt ausbringen', done: false, recipe: '' },
-            { id: 't33', month: 8, date: '2027-08-21', window: 'Aug. W4', category: 'Flüssig', title: 'LERAVA Moss-Stop – 4/5', note: '6-Wochen-Takt', done: false, recipe: '' },
-            { id: 't34', month: 9, date: '2027-09-04', window: 'Sept. W1', category: 'Granulat', title: 'High-K P56 – 1. Etappe', note: 'S/HS 15 · VS 15 g/m²', done: false, recipe: '' },
-            { id: 't35', month: 9, date: '2027-09-05', window: 'Sept. W1', category: 'Bodenbundle', title: 'Bodenbundle (7/8)', note: 'Monatliche Humuspflege', done: false, recipe: '' },
-            { id: 't36', month: 9, date: '2027-09-11', window: 'Sept. W2', category: 'Flüssig', title: 'Primo Maxx II – 8/8 & Si-Strong – 8/9', note: 'Letzter Wuchsregler 2027', done: false, recipe: '' },
-            { id: 't37', month: 9, date: '2027-09-18', window: 'Sept. W3', category: 'Granulat', title: 'High-K P56 – 2. Etappe', note: 'S/HS 15 · VS 15 g/m²', done: false, recipe: '' },
-            { id: 't38', month: 9, date: '2027-09-25', window: 'Sept. W4', category: 'Biologie', title: 'Myko Power (+ EM) – 2/2', note: 'Solo einwässern', done: false, recipe: '' },
-            { id: 't39', month: 10, date: '2027-10-01', window: 'Okt. W1', category: 'Flüssig', title: 'Bottos Si-Strong – 9/9', note: 'Abschluss Silizium/Kalium', done: false, recipe: '' },
-            { id: 't40', month: 10, date: '2027-10-09', window: 'Okt. W2', category: 'Flüssig', title: 'LERAVA Moss-Stop – 5/5', note: 'Letzte Kleindosis', done: false, recipe: '' },
-            { id: 't41', month: 10, date: '2027-10-16', window: 'Okt. W3', category: 'Granulat', title: 'High-K P56 – 3. Etappe', note: 'S/HS 15 · VS 15 g/m²', done: false, recipe: '' },
-            { id: 't42', month: 10, date: '2027-10-17', window: 'Okt. W3', category: 'Bodenbundle', title: 'Bodenbundle (8/8)', note: 'Letztes Bodenbundle', done: false, recipe: '' },
-            { id: 't43', month: 11, date: '2027-11-06', window: 'Nov. W1', category: 'Flüssig', title: 'Bottos Frost (0-0-15) – 2/2', note: 'Winterabschluss', done: false, recipe: '' },
-            { id: 't44', month: 12, date: '2027-12-10', window: 'Dez. W2', category: 'Pflege', title: 'Winterruhe & Jahresrückblick', note: 'Backup als JSON exportieren', done: false, recipe: '' }
-          ],
-          inventory: JSON.parse(JSON.stringify(DEFAULT_INVENTORY)),
+          tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
+          gts: { startDate: '2027-01-01', endDate: '2027-03-31', target: 130, entries: [] },
           ecowittApi: { appKey: '', apiKey: '', mac: '' },
-          ecowitt: { outdoor: '', soil1: '', soil2: '', indoor: '', dewVpd: '', solar: '', wind: '', pressure: '', rainDay: '', rainYear: '', lastSaved: '' },
+          ecowitt: { outdoor: '', soil: '', ch2: '', indoor: '', dewVpd: '', solar: '', wind: '', pressure: '', rain: '' },
           forecast: []
         };
       }
@@ -552,480 +642,546 @@
           const p = JSON.parse(raw);
           const d = createDefaultState();
           return {
-            calMonth: Number(p.calMonth) || 1,
-            gts: Object.assign({}, d.gts, p.gts || {}),
-            granuleApps: Array.isArray(p.granuleApps) && p.granuleApps.length ? p.granuleApps : d.granuleApps,
+            calMonth: p.calMonth >= 1 && p.calMonth <= 12 ? p.calMonth : 1,
             tasks: Array.isArray(p.tasks) && p.tasks.length ? p.tasks : d.tasks,
-            inventory: Array.isArray(p.inventory) && p.inventory.length ? p.inventory : d.inventory,
+            gts: Object.assign({}, d.gts, p.gts || {}),
             ecowittApi: Object.assign({}, d.ecowittApi, p.ecowittApi || {}),
             ecowitt: Object.assign({}, d.ecowitt, p.ecowitt || {}),
             forecast: Array.isArray(p.forecast) ? p.forecast : []
           };
-        } catch (e) { return createDefaultState(); }
+        } catch (err) {
+          return createDefaultState();
+        }
       }
 
       let state = loadState();
-      const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} };
-      const fmt = (n, d = 2) => (Number(n) || 0).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-
-      function showToast(msg, type = 'info') {
-        const box = document.getElementById('toastContainer');
-        const el = document.createElement('div');
-        el.className = `pointer-events-auto rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-lg transition-all ${type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-turf-600 text-white' : 'bg-slate-800 text-white border border-slate-700'}`;
-        el.textContent = msg;
-        box.appendChild(el);
-        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2500);
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
       }
 
-      function computeGranules() {
-        let shsN = 0, shsP = 0, shsK = 0, vsN = 0, vsP = 0, vsK = 0;
-        for (const a of state.granuleApps) {
-          const s = GRANULE_SPECS[a.specId];
-          if (!s) continue;
-          const gs = Number(a.shs) || 0, gv = Number(a.vs) || 0;
-          shsN += gs * s.n; shsP += gs * s.p; shsK += gs * s.k;
-          vsN += gv * s.n; vsP += gv * s.p; vsK += gv * s.k;
-        }
-        return { shsN, shsP, shsK, shsRatio: shsN ? shsK / shsN : 0, vsN, vsP, vsK, vsRatio: vsN ? vsK / vsN : 0 };
+      function showToast(msg, type = 'info') {
+        const c = document.getElementById('toastContainer');
+        if (!c) return;
+        const el = document.createElement('div');
+        const cls = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-turf-700' : 'bg-slate-800';
+        el.className = `pointer-events-auto rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xl border border-white/10 ${cls}`;
+        el.textContent = msg;
+        c.appendChild(el);
+        setTimeout(() => el.remove(), 2800);
       }
 
       function catStyle(cat) {
-        const m = {
-          Granulat: 'bg-amber-950/70 text-amber-300 border-amber-700/60',
-          Flüssig: 'bg-sky-950/70 text-sky-300 border-sky-700/60',
-          Bodenbundle: 'bg-emerald-950/70 text-emerald-300 border-emerald-700/60',
-          Biologie: 'bg-turf-950/70 text-turf-300 border-turf-700/60',
-          Pflege: 'bg-slate-800 text-slate-300 border-slate-700'
+        const map = {
+          Granulat: 'bg-amber-950/80 text-amber-200 border-amber-800/80',
+          Flüssig: 'bg-sky-950/80 text-sky-200 border-sky-800/80',
+          Bodenbundle: 'bg-emerald-950/80 text-emerald-200 border-emerald-800/80',
+          Biologie: 'bg-teal-950/80 text-teal-200 border-teal-800/80',
+          Moos: 'bg-violet-950/80 text-violet-200 border-violet-800/80',
+          Frost: 'bg-indigo-950/80 text-indigo-200 border-indigo-800/80',
+          Pflege: 'bg-slate-800 text-slate-200 border-slate-700'
         };
-        return m[cat] || 'bg-slate-800 text-slate-300 border-slate-700';
+        return map[cat] || map.Pflege;
       }
 
-      function renderKpis() {
-        const g = computeGranules();
-        const done = state.tasks.filter(t => t.done).length;
+      function renderHeader() {
         const total = state.tasks.length;
-        document.getElementById('kpiNk').textContent = `S/HS: ${fmt(g.shsN, 2)} / ${fmt(g.shsK, 2)} g`;
-        document.getElementById('kpiNkVs').textContent = `VS: ${fmt(g.vsN, 2)} / ${fmt(g.vsK, 2)} g/m²`;
-        document.getElementById('kpiRatio').textContent = `1:${fmt(g.shsRatio, 2)} · 1:${fmt(g.vsRatio, 2)}`;
+        const done = state.tasks.filter(t => t.done).length;
         document.getElementById('kpiProgress').textContent = `${done} / ${total}`;
         document.getElementById('kpiProgressBar').style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
       }
 
+      // GTS
       function renderGts() {
-        const { start, end, target, entries } = state.gts;
-        document.getElementById('gtsStart').value = start;
-        document.getElementById('gtsEnd').value = end;
-        document.getElementById('gtsTarget').value = target;
-        const list = (entries || []).filter(e => e.date >= start && e.date <= end).sort((a, b) => a.date.localeCompare(b.date));
-        let w = 0, r = 0, reached = null;
-        for (const e of list) {
-          const t = Number(e.temp) || 0;
-          if (t > 0) {
-            r += t;
-            const m = Number(e.date.split('-')[1]);
-            w += t * (m === 1 ? 0.5 : m === 2 ? 0.75 : 1);
-            if (!reached && w >= target) reached = e.date;
+        const s = state.gts.startDate || '2027-01-01';
+        const e = state.gts.endDate || '2027-03-31';
+        const target = Math.max(1, Number(state.gts.target) || 130);
+        document.getElementById('gtsStartDate').value = s;
+        document.getElementById('gtsEndDate').value = e;
+        document.getElementById('gtsTargetInput').value = target;
+
+        const list = (state.gts.entries || []).filter(x => x.date >= s && x.date <= e).sort((a, b) => a.date.localeCompare(b.date));
+        let w = 0, raw = 0, hit = null;
+        for (const it of list) {
+          const temp = Number(it.temp) || 0;
+          if (temp > 0) {
+            const m = Number(it.date.split('-')[1]);
+            const f = m === 1 ? 0.5 : m === 2 ? 0.75 : 1;
+            raw += temp;
+            w += temp * f;
+            if (!hit && w >= target) hit = it.date;
           }
         }
-        const b = document.getElementById('gtsBanner');
-        if (reached) {
-          b.className = 'rounded-xl bg-emerald-950/60 border border-emerald-700 text-emerald-200 px-3.5 py-2 text-xs sm:text-sm font-semibold';
-          b.textContent = `✅ Zielmarke ${fmt(target, 0)} °GTS erreicht am ${reached.split('-').reverse().join('.')} (${fmt(w, 1)} °GTS).`;
+        const b = document.getElementById('gtsStatusBanner');
+        if (hit) {
+          b.className = 'rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold';
+          b.textContent = `✅ Zielmarke ${target} °GTS erreicht am ${hit.split('-').reverse().join('.')} (Aktuell: ${w.toFixed(1).replace('.', ',')} °GTS)`;
         } else {
-          b.className = 'rounded-xl bg-sky-950/60 border border-sky-800 text-sky-200 px-3.5 py-2 text-xs sm:text-sm font-semibold';
-          b.textContent = `⏳ Noch ${fmt(Math.max(0, target - w), 1)} °GTS bis Zielmarke ${fmt(target, 0)}.`;
+          b.className = 'rounded-xl bg-sky-950/50 border border-sky-800/70 text-sky-200 px-3.5 py-2.5 text-xs sm:text-sm font-semibold';
+          b.textContent = `⏳ Noch ${(Math.max(0, target - w)).toFixed(1).replace('.', ',')} °GTS bis ${target}: Zielmarke für nachhaltigen Wachstumsstart.`;
         }
-        document.getElementById('gtsDays').textContent = `${list.length} Tage`;
-        document.getElementById('gtsWeighted').textContent = `${fmt(w, 1)} °GTS`;
-        document.getElementById('gtsRaw').textContent = `${fmt(r, 1)} °C`;
+        document.getElementById('gtsDaysLabel').textContent = `Ab ${s.split('-').reverse().join('.')} · ${list.length} Tage`;
+        document.getElementById('gtsWeightedValue').textContent = `${w.toFixed(1).replace('.', ',')} °GTS`;
+        document.getElementById('gtsRawValue').textContent = `${raw.toFixed(1).replace('.', ',')} °C`;
         const last = list[list.length - 1];
-        document.getElementById('gtsLast').textContent = last ? `${last.date.split('-').reverse().join('.')} (${fmt(last.temp, 1)} °C)` : '—';
+        document.getElementById('gtsLastEntry').textContent = last ? `${last.date.split('-').reverse().join('.')} (${Number(last.temp).toFixed(1).replace('.', ',')} °C)` : '—';
       }
 
-      function renderCalendar() {
+      // 12-Monats-Kalender
+      function renderMonthCalendar() {
         const m = state.calMonth;
-        document.getElementById('calMonthSelect').value = String(m);
+        document.getElementById('calMonthLabel').textContent = `${MONTHS[m]} 2027`;
+        const first = new Date(2027, m - 1, 1);
+        const startOffset = (first.getDay() + 6) % 7;
         const days = new Date(2027, m, 0).getDate();
-        let sw = new Date(2027, m - 1, 1).getDay();
-        sw = sw === 0 ? 6 : sw - 1;
         let html = '';
-        for (let i = 0; i < sw; i++) html += `<div class="min-h-[66px] sm:min-h-[80px] rounded-xl bg-slate-950/40 border border-slate-800/50"></div>`;
+        for (let i = 0; i < startOffset; i++) html += '<div class="min-h-[68px] rounded-xl bg-slate-950/30 border border-slate-900"></div>';
         for (let d = 1; d <= days; d++) {
           const ds = `2027-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
           const pills = state.tasks.filter(t => t.date === ds).map(t =>
             `<button type="button" data-open="${t.id}" class="open-modal w-full text-left text-[10px] font-semibold px-1.5 py-1 rounded-md border truncate cursor-pointer ${catStyle(t.category)} ${t.done ? 'opacity-45 line-through' : ''}">${t.done ? '✓ ' : ''}${t.title}</button>`
           ).join('');
-          html += `<div class="min-h-[66px] sm:min-h-[80px] rounded-xl bg-slate-950/80 border border-slate-800 p-1 flex flex-col gap-1"><div class="text-[11px] font-bold text-slate-500">${d}</div>${pills}</div>`;
+          html += `<div data-day="${ds}" class="cal-day-cell group min-h-[68px] sm:min-h-[82px] rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-turf-700/70 p-1 flex flex-col gap-1 transition cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-400 group-hover:text-white">${d}</span>
+              <button type="button" data-add-day="${ds}" title="Neuen Termin am ${d}.${m}.2027 eintragen" class="add-day-btn opacity-70 sm:opacity-0 group-hover:opacity-100 text-[10px] font-bold leading-none px-1.5 py-0.5 rounded bg-turf-900/80 hover:bg-turf-600 text-turf-200 hover:text-white transition cursor-pointer">+</button>
+            </div>
+            ${pills}
+          </div>`;
         }
         const grid = document.getElementById('monthGrid');
         grid.innerHTML = html;
-        grid.querySelectorAll('.open-modal').forEach(b => b.addEventListener('click', () => openModal(b.getAttribute('data-open'))));
+        grid.querySelectorAll('.open-modal').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          openModal(b.getAttribute('data-open'));
+        }));
+        grid.querySelectorAll('.add-day-btn').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          openNewTaskModal(b.getAttribute('data-add-day'));
+        }));
+        grid.querySelectorAll('.cal-day-cell').forEach(cell => cell.addEventListener('click', () => {
+          openNewTaskModal(cell.getAttribute('data-day'));
+        }));
+      }
 
+      // Tabellen (Tab 1 & Tab 3)
+      function renderTables() {
         const fm = document.getElementById('filterMonth').value;
-        const tb = document.getElementById('calendarTableBody');
-        const list = state.tasks.filter(t => fm === 'all' || String(t.month) === fm).sort((a, b) => a.date.localeCompare(b.date));
-        tb.innerHTML = list.map(t => `
-          <tr class="${t.done ? 'opacity-50' : 'hover:bg-slate-800/40'}">
-            <td class="py-2.5 px-3 text-center"><input type="checkbox" data-chk="${t.id}" ${t.done ? 'checked' : ''} class="task-chk w-4 h-4 rounded text-turf-500 cursor-pointer" /></td>
-            <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold text-slate-300">${t.date.split('-').reverse().join('.')}</td>
-            <td class="py-2.5 px-3"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle(t.category)}">${t.category}</span></td>
-            <td class="py-2.5 px-3"><button type="button" data-open="${t.id}" class="open-modal font-semibold text-left text-white hover:text-turf-400 hover:underline cursor-pointer">${t.title}</button></td>
-            <td class="py-2.5 px-3 text-xs text-slate-400">${t.note}</td>
-          </tr>`).join('');
-        tb.querySelectorAll('.task-chk').forEach(c => c.addEventListener('change', e => {
-          const t = state.tasks.find(x => x.id === e.target.getAttribute('data-chk'));
-          if (t) { t.done = e.target.checked; saveState(); renderAll(); }
-        }));
-        tb.querySelectorAll('.open-modal').forEach(b => b.addEventListener('click', () => openModal(b.getAttribute('data-open'))));
-      }
+        const q = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+        const sorted = [...state.tasks].sort((a, b) => a.date.localeCompare(b.date));
 
-      function renderGranules() {
-        const g = computeGranules();
-        document.getElementById('shsN').textContent = fmt(g.shsN, 2);
-        document.getElementById('shsP').textContent = fmt(g.shsP, 2);
-        document.getElementById('shsK').textContent = fmt(g.shsK, 2);
-        document.getElementById('shsRatio').textContent = g.shsN ? `1 : ${fmt(g.shsRatio, 2)}` : '—';
-        document.getElementById('vsN').textContent = fmt(g.vsN, 2);
-        document.getElementById('vsP').textContent = fmt(g.vsP, 2);
-        document.getElementById('vsK').textContent = fmt(g.vsK, 2);
-        document.getElementById('vsRatio').textContent = g.vsN ? `1 : ${fmt(g.vsRatio, 2)}` : '—';
-
-        const tb = document.getElementById('granuleTableBody');
-        tb.innerHTML = state.granuleApps.map(a => {
-          const s = GRANULE_SPECS[a.specId];
-          return `<tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 text-xs font-medium text-slate-300">${a.date.split('-').reverse().join('.')}</td>
-            <td class="py-2 px-3"><span class="font-semibold text-white">${s.name}</span> <span class="text-xs text-slate-400">(${s.npk})</span></td>
-            <td class="py-2 px-3"><input type="number" min="0" max="40" step="1" data-g="${a.id}" data-z="shs" value="${a.shs}" class="g-inp w-16 rounded-lg border ${a.shs > 15 ? 'border-rose-500 text-rose-400' : 'border-slate-700 text-white'} bg-slate-800 px-2 py-1 font-semibold tabular-nums" /></td>
-            <td class="py-2 px-3"><input type="number" min="0" max="40" step="1" data-g="${a.id}" data-z="vs" value="${a.vs}" class="g-inp w-16 rounded-lg border ${a.vs > 15 ? 'border-rose-500 text-rose-400' : 'border-slate-700 text-white'} bg-slate-800 px-2 py-1 font-semibold tabular-nums" /></td>
-          </tr>`;
-        }).join('');
-        tb.querySelectorAll('.g-inp').forEach(inp => inp.addEventListener('change', e => {
-          const a = state.granuleApps.find(x => x.id === e.target.getAttribute('data-g'));
-          const z = e.target.getAttribute('data-z');
-          const v = Math.max(0, Number(e.target.value) || 0);
-          if (a) { a[z] = v; if (v > 15) showToast(`${v} g/m² liegt über max. 15 g/m²!`, 'error'); saveState(); renderAll(); }
-        }));
-      }
-
-      function renderLiquids() {
-        const list = state.tasks.filter(t => ['Flüssig', 'Bodenbundle', 'Biologie'].includes(t.category)).sort((a, b) => a.date.localeCompare(b.date));
-        const tb = document.getElementById('liquidTableBody');
-        tb.innerHTML = list.map(t => `
-          <tr class="${t.done ? 'opacity-50' : 'hover:bg-slate-800/40'}">
-            <td class="py-2.5 px-3 text-center"><input type="checkbox" data-chk="${t.id}" ${t.done ? 'checked' : ''} class="liq-chk w-4 h-4 rounded text-turf-500 cursor-pointer" /></td>
-            <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold text-slate-300">${t.date.split('-').reverse().join('.')}</td>
-            <td class="py-2.5 px-3"><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${catStyle(t.category)}">${t.category}</span></td>
-            <td class="py-2.5 px-3"><button type="button" data-open="${t.id}" class="open-modal font-semibold text-left text-white hover:text-turf-400 hover:underline cursor-pointer">${t.title} 🧪</button></td>
-            <td class="py-2.5 px-3 text-xs text-slate-400">${t.note}</td>
-          </tr>`).join('');
-        tb.querySelectorAll('.liq-chk').forEach(c => c.addEventListener('change', e => {
-          const t = state.tasks.find(x => x.id === e.target.getAttribute('data-chk'));
-          if (t) { t.done = e.target.checked; saveState(); renderAll(); }
-        }));
-        tb.querySelectorAll('.open-modal').forEach(b => b.addEventListener('click', () => openModal(b.getAttribute('data-open'))));
-      }
-
-      function renderInventory() {
-        const q = (document.getElementById('invSearch').value || '').toLowerCase();
-        const tb = document.getElementById('inventoryTableBody');
-        tb.innerHTML = state.inventory.map((it, i) => ({ it, i })).filter(({ it }) => `${it.brand} ${it.product} ${it.role} ${it.note}`.toLowerCase().includes(q)).map(({ it, i }) => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 font-semibold text-slate-300 whitespace-nowrap">${it.brand}</td>
-            <td class="py-2 px-3 font-semibold text-white">${it.product}</td>
-            <td class="py-2 px-3 text-xs text-slate-400">${it.role}</td>
-            <td class="py-2 px-3"><input type="text" data-i="${i}" data-f="stock" value="${it.stock}" class="inv-inp w-28 rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs" /></td>
-            <td class="py-2 px-3"><input type="text" data-i="${i}" data-f="note" value="${it.note}" class="inv-inp w-full min-w-[160px] rounded-lg border border-slate-700 bg-slate-800 text-white px-2 py-1 text-xs" /></td>
-          </tr>`).join('');
-        tb.querySelectorAll('.inv-inp').forEach(inp => inp.addEventListener('change', e => {
-          const i = Number(e.target.getAttribute('data-i')), f = e.target.getAttribute('data-f');
-          if (state.inventory[i]) { state.inventory[i][f] = e.target.value; saveState(); }
-        }));
-      }
-
-      function prepCanvas(id) {
-        const cv = document.getElementById(id);
-        if (!cv || cv.parentElement.offsetParent === null) return null;
-        const r = cv.parentElement.getBoundingClientRect();
-        const w = Math.max(240, r.width - 20), h = Math.max(180, r.height - 20), dpr = window.devicePixelRatio || 1;
-        cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px';
-        const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        return { ctx, w, h };
-      }
-
-      function renderCharts() {
-        const g = computeGranules();
-        // Tab 2: 2 Zonen-Gruppen
-        const ov = prepCanvas('chartNpkOverview');
-        if (ov) {
-          const { ctx, w, h } = ov;
-          const zones = [
-            { label: 'Sonne & HS (N · P · K)', vals: [{ k: 'N', v: g.shsN, c: '#22c55e' }, { k: 'P', v: g.shsP, c: '#f59e0b' }, { k: 'K', v: g.shsK, c: '#3b82f6' }] },
-            { label: 'Vollschatten (N · P · K)', vals: [{ k: 'N', v: g.vsN, c: '#22c55e' }, { k: 'P', v: g.vsP, c: '#f59e0b' }, { k: 'K', v: g.vsK, c: '#3b82f6' }] }
-          ];
-          const maxV = Math.max(5, g.shsN, g.shsP, g.shsK, g.vsN, g.vsP, g.vsK) * 1.25;
-          const pL = 36, pR = 12, pT = 20, pB = 38, pw = w - pL - pR, ph = h - pT - pB;
-          ctx.clearRect(0, 0, w, h);
-          ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-          for (let i = 0; i <= 4; i++) {
-            const y = pT + (ph / 4) * i;
-            ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y); ctx.stroke();
-            ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'right';
-            ctx.fillText(fmt(maxV - (maxV / 4) * i, 0), pL - 6, y + 3);
-          }
-          const slot = pw / 2, gap = 8, bw = Math.min(38, (slot * 0.68 - gap * 2) / 3), gw = bw * 3 + gap * 2;
-          zones.forEach((z, zi) => {
-            const sx = pL + slot * zi + (slot - gw) / 2;
-            z.vals.forEach((it, ii) => {
-              const x = sx + ii * (bw + gap), bh = (it.v / maxV) * ph;
-              ctx.fillStyle = it.c; ctx.fillRect(x, pT + ph - bh, bw, bh);
-              ctx.fillStyle = '#f8fafc'; ctx.font = '700 10px Inter, sans-serif'; ctx.textAlign = 'center';
-              ctx.fillText(fmt(it.v, 1), x + bw / 2, pT + ph - bh - 5);
-              ctx.fillStyle = '#cbd5e1'; ctx.fillText(it.k, x + bw / 2, pT + ph + 13);
-            });
-            ctx.fillStyle = '#e2e8f0'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(z.label, sx + gw / 2, h - 6);
-          });
-        }
-        // Tab 5: Getrennte Zonen-Diagramme (nur g/m²)
-        [['chartShsOnly', g.shsN, g.shsP, g.shsK], ['chartVsOnly', g.vsN, g.vsP, g.vsK]].forEach(([id, n, p, k]) => {
-          const c = prepCanvas(id);
-          if (!c) return;
-          const { ctx, w, h } = c;
-          const items = [{ l: 'Stickstoff (N)', v: n, c: '#22c55e' }, { l: 'Phosphor (P₂O₅)', v: p, c: '#f59e0b' }, { l: 'Kalium (K₂O)', v: k, c: '#3b82f6' }];
-          const maxV = Math.max(5, n, p, k) * 1.25;
-          const pL = 36, pR = 12, pT = 22, pB = 34, pw = w - pL - pR, ph = h - pT - pB;
-          ctx.clearRect(0, 0, w, h);
-          ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-          for (let i = 0; i <= 4; i++) {
-            const y = pT + (ph / 4) * i;
-            ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(w - pR, y); ctx.stroke();
-            ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'right';
-            ctx.fillText(fmt(maxV - (maxV / 4) * i, 0), pL - 6, y + 3);
-          }
-          const slot = pw / 3, bw = Math.min(68, slot * 0.56);
-          items.forEach((it, i) => {
-            const cx = pL + slot * i + slot / 2, bh = (it.v / maxV) * ph;
-            ctx.fillStyle = it.c; ctx.fillRect(cx - bw / 2, pT + ph - bh, bw, bh);
-            ctx.fillStyle = '#f8fafc'; ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(`${fmt(it.v, 2)} g/m²`, cx, pT + ph - bh - 6);
-            ctx.fillStyle = '#cbd5e1'; ctx.font = '600 10px Inter, sans-serif'; ctx.fillText(it.l, cx, h - 12);
-          });
+        const calRows = sorted.filter(t => {
+          if (fm !== 'all' && String(t.month) !== fm) return false;
+          if (q && !`${t.title} ${t.note} ${t.category} ${t.window}`.toLowerCase().includes(q)) return false;
+          return true;
         });
+
+        const buildRow = t => `
+          <tr data-row-open="${t.id}" class="row-open cursor-pointer hover:bg-slate-800/60 transition ${t.done ? 'opacity-55' : ''}">
+            <td class="py-2.5 px-3 text-center" onclick="event.stopPropagation()">
+              <input type="checkbox" data-chk="${t.id}" ${t.done ? 'checked' : ''} class="task-chk w-4 h-4 rounded border-slate-600 bg-slate-800 text-turf-500 cursor-pointer" />
+            </td>
+            <td class="py-2.5 px-3 font-medium whitespace-nowrap ${t.done ? 'line-through' : ''}">${t.date.split('-').reverse().join('.')} · ${t.window}</td>
+            <td class="py-2.5 px-3"><span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border ${catStyle(t.category)}">${t.category}</span></td>
+            <td class="py-2.5 px-3 font-semibold text-white ${t.done ? 'line-through' : ''}">${t.title}</td>
+            <td class="py-2.5 px-3 text-slate-400">${t.note}</td>
+          </tr>`;
+
+        document.getElementById('calendarTableBody').innerHTML = calRows.length ? calRows.map(buildRow).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">Keine Termine gefunden.</td></tr>';
+
+        const liqRows = sorted.filter(t => t.category !== 'Granulat');
+        document.getElementById('liquidTableBody').innerHTML = liqRows.map(buildRow).join('');
+
+        document.querySelectorAll('.row-open').forEach(r => r.addEventListener('click', () => openModal(r.getAttribute('data-row-open'))));
+        document.querySelectorAll('.task-chk').forEach(c => c.addEventListener('change', e => {
+          const t = state.tasks.find(x => x.id === e.target.getAttribute('data-chk'));
+          if (t) { t.done = e.target.checked; saveState(); renderAll(); }
+        }));
       }
 
-      function renderGemini() {
-        const g = computeGranules();
-        const lines = ['Rasenplaner 2027 · Dorf Tirol (~600 m)'];
-        if (document.getElementById('gemAreas').checked) {
-          lines.push('', 'Flächen: Sonne & HS 21 m² (Poa pratensis & Lolium perenne) · Vollschatten 10 m² (Poa supina) · 70% Quarzsand / 30% Rasenerde');
-        }
-        if (document.getElementById('gemFert').checked) {
-          lines.push('', `Sonne & HS: N ${fmt(g.shsN, 2)} · P₂O₅ ${fmt(g.shsP, 2)} · K₂O ${fmt(g.shsK, 2)} g/m² (N:K₂O = 1:${fmt(g.shsRatio, 2)})`,
-            `Vollschatten: N ${fmt(g.vsN, 2)} · P₂O₅ ${fmt(g.vsP, 2)} · K₂O ${fmt(g.vsK, 2)} g/m² (N:K₂O = 1:${fmt(g.vsRatio, 2)})`);
-        }
-        if (document.getElementById('gemGts').checked) {
-          const open = state.tasks.filter(t => !t.done).slice(0, 3).map(t => `${t.date}: ${t.title}`).join(' | ');
-          lines.push('', `GTS-Zähler: ${document.getElementById('gtsWeighted').textContent}`, `Nächste offene Termine: ${open || 'Keine'}`);
-        }
-        if (document.getElementById('gemEcowitt').checked) {
-          const e = state.ecowitt;
-          lines.push('', `Ecowitt: Outdoor ${e.outdoor || '—'} | Boden CH1 ${e.soil1 || '—'} | CH2 ${e.soil2 || '—'} | Regen heute ${e.rainDay || '—'} mm`);
-        }
-        if (document.getElementById('gemForecast').checked && state.forecast.length) {
-          lines.push('', '5-Tage-Wetter (Dorf Tirol):');
-          state.forecast.forEach(d => lines.push(`- ${d.date}: ${d.icon} ${d.text}, ${d.min}°/${d.max}°C, Regen ${d.prob}%`));
-        }
-        lines.push('', 'Meine Frage an Gemini: ');
-        document.getElementById('geminiPreview').value = lines.join('\n');
-      }
-
-      function renderEcowitt() {
-        document.getElementById('ecoAppKey').value = state.ecowittApi.appKey || '';
-        document.getElementById('ecoApiKey').value = state.ecowittApi.apiKey || '';
-        document.getElementById('ecoMac').value = state.ecowittApi.mac || '';
-        const map = { ecoOutdoor: 'outdoor', ecoSoil1: 'soil1', ecoSoil2: 'soil2', ecoIndoor: 'indoor', ecoDewVpd: 'dewVpd', ecoSolar: 'solar', ecoWind: 'wind', ecoPressure: 'pressure', ecoRainDay: 'rainDay', ecoRainYear: 'rainYear' };
-        Object.keys(map).forEach(id => { document.getElementById(id).value = state.ecowitt[map[id]] || ''; });
-        document.getElementById('ecoSavedBadge').textContent = state.ecowitt.lastSaved ? `Gespeichert: ${state.ecowitt.lastSaved}` : 'Noch nicht gespeichert';
-      }
-
-      function saveEcowitt(toast = false) {
-        state.ecowittApi = { appKey: document.getElementById('ecoAppKey').value.trim(), apiKey: document.getElementById('ecoApiKey').value.trim(), mac: document.getElementById('ecoMac').value.trim() };
-        const map = { ecoOutdoor: 'outdoor', ecoSoil1: 'soil1', ecoSoil2: 'soil2', ecoIndoor: 'indoor', ecoDewVpd: 'dewVpd', ecoSolar: 'solar', ecoWind: 'wind', ecoPressure: 'pressure', ecoRainDay: 'rainDay', ecoRainYear: 'rainYear' };
-        Object.keys(map).forEach(id => { state.ecowitt[map[id]] = document.getElementById(id).value.trim(); });
-        state.ecowitt.lastSaved = new Date().toLocaleString('de-DE');
-        saveState(); renderEcowitt(); renderGemini();
-        if (toast) showToast('Ecowitt-Daten gespeichert!', 'success');
-      }
-
-      function wInfo(code) {
-        if (code === 0) return { icon: '☀️', text: 'Sonnig' };
-        if (code <= 2) return { icon: '⛅', text: 'Leicht bewölkt' };
-        if (code === 3) return { icon: '☁️', text: 'Bedeckt' };
-        if (code <= 67) return { icon: '🌧️', text: 'Regen' };
-        if (code <= 77) return { icon: '❄️', text: 'Schnee' };
-        return { icon: '⛈️', text: 'Schauer/Gewitter' };
-      }
-
-      function renderForecast() {
-        const g = document.getElementById('forecastGrid');
-        if (!state.forecast.length) return;
-        g.innerHTML = state.forecast.map(d => `
-          <div class="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-center space-y-1">
-            <div class="text-xs font-bold text-slate-400">${d.date}</div>
-            <div class="text-4xl py-1">${d.icon}</div>
-            <div class="text-xs font-semibold text-white">${d.text}</div>
-            <div class="text-base font-extrabold text-turf-400 tabular-nums">${d.min}° / ${d.max}°C</div>
-            <div class="text-[11px] text-sky-400 font-medium">💧 ${d.prob}% Regen</div>
-          </div>`).join('');
-      }
-
+      // Modal
       function openModal(id) {
         const t = state.tasks.find(x => x.id === id);
         if (!t) return;
+        document.getElementById('editModalTitle').textContent = 'Termin & Mischrezept bearbeiten';
         document.getElementById('editTaskId').value = t.id;
         document.getElementById('editTaskMonth').value = String(t.month);
         document.getElementById('editTaskDate').value = t.date;
         document.getElementById('editTaskWindow').value = t.window;
+        document.getElementById('editTaskCategory').value = t.category || 'Pflege';
         document.getElementById('editTaskTitle').value = t.title;
         document.getElementById('editTaskNote').value = t.note;
         document.getElementById('editTaskRecipe').value = t.recipe || defaultRecipe(t.title, t.category);
         document.getElementById('editTaskDone').checked = !!t.done;
+        document.getElementById('btnDeleteModal').classList.remove('hidden');
         document.getElementById('editModal').classList.remove('hidden');
+      }
+      function openNewTaskModal(dateStr) {
+        const m = Number((dateStr || '2027-03-03').split('-')[1]) || state.calMonth;
+        const d = Number((dateStr || '2027-03-03').split('-')[2]) || 1;
+        const week = Math.ceil(d / 7);
+        const monthShort = ['', 'Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'][m] || '';
+        document.getElementById('editModalTitle').textContent = `Neuer Termin am ${d}.${m}.2027`;
+        document.getElementById('editTaskId').value = '';
+        document.getElementById('editTaskMonth').value = String(m);
+        document.getElementById('editTaskDate').value = dateStr;
+        document.getElementById('editTaskWindow').value = `${monthShort} W${week}`;
+        document.getElementById('editTaskCategory').value = 'Flüssig';
+        document.getElementById('editTaskTitle').value = '';
+        document.getElementById('editTaskNote').value = '';
+        document.getElementById('editTaskRecipe').value = '';
+        document.getElementById('editTaskDone').checked = false;
+        document.getElementById('btnDeleteModal').classList.add('hidden');
+        document.getElementById('editModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('editTaskTitle').focus(), 40);
       }
       const closeModal = () => document.getElementById('editModal').classList.add('hidden');
 
+      // Diagramme (nur g/m²)
+      function prepCanvas(canvas) {
+        const r = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(260, r.width), h = Math.max(200, r.height);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawTab2Chart() {
+        const c = document.getElementById('chartNpkOverviewTab2');
+        if (!c || c.parentElement.offsetParent === null) return;
+        const { ctx, w, h } = prepCanvas(c);
+        const max = 28;
+        const padL = 38, padR = 14, padT = 26, padB = 38;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (ph / 4) * i;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter'; ctx.textAlign = 'right';
+          ctx.fillText(Math.round(max - (max / 4) * i), padL - 6, y + 3);
+        }
+        const groups = [
+          { label: 'Sonne & HS (21 m²)', vals: [['N', 21.84, '#258952'], ['P', 0.72, '#f59e0b'], ['K', 23.73, '#2563eb']] },
+          { label: 'Vollschatten (10 m²)', vals: [['N', 14.68, '#258952'], ['P', 0.48, '#f59e0b'], ['K', 18.93, '#2563eb']] }
+        ];
+        const slot = pw / 2, gap = 8, bw = Math.min(38, (slot * 0.68 - gap * 2) / 3), gw = bw * 3 + gap * 2;
+        groups.forEach((g, gi) => {
+          const sx = padL + slot * gi + (slot - gw) / 2;
+          g.vals.forEach((v, vi) => {
+            const x = sx + vi * (bw + gap), bh = (v[1] / max) * ph;
+            ctx.fillStyle = v[2]; ctx.fillRect(x, padT + ph - bh, bw, bh);
+            ctx.fillStyle = '#e2e8f0'; ctx.font = '600 10px Inter'; ctx.textAlign = 'center';
+            ctx.fillText(v[1].toFixed(2).replace('.', ','), x + bw / 2, padT + ph - bh - 5);
+            ctx.font = '700 10px Inter'; ctx.fillText(v[0], x + bw / 2, padT + ph + 13);
+          });
+          ctx.fillStyle = '#f8fafc'; ctx.font = '700 11px Inter'; ctx.textAlign = 'center';
+          ctx.fillText(g.label, sx + gw / 2, h - 8);
+        });
+      }
+
+      function drawSingleChart(id, vals) {
+        const c = document.getElementById(id);
+        if (!c || c.parentElement.offsetParent === null) return;
+        const { ctx, w, h } = prepCanvas(c);
+        const max = 28, padL = 38, padR = 14, padT = 22, padB = 38;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (ph / 4) * i;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter'; ctx.textAlign = 'right';
+          ctx.fillText(Math.round(max - (max / 4) * i), padL - 6, y + 3);
+        }
+        const slot = pw / vals.length, bw = Math.min(64, slot * 0.56);
+        vals.forEach((v, i) => {
+          const cx = padL + slot * i + slot / 2, bh = (v[1] / max) * ph;
+          ctx.fillStyle = v[2]; ctx.fillRect(cx - bw / 2, padT + ph - bh, bw, bh);
+          ctx.fillStyle = '#f8fafc'; ctx.font = '700 11px Inter'; ctx.textAlign = 'center';
+          ctx.fillText(`${v[1].toFixed(2).replace('.', ',')} g/m²`, cx, padT + ph - bh - 6);
+          ctx.font = '600 10px Inter'; ctx.fillStyle = '#cbd5e1'; ctx.fillText(v[0], cx, h - 14);
+        });
+      }
+
+      function renderCharts() {
+        drawTab2Chart();
+        drawSingleChart('chartNpkShs', [['Stickstoff (N)', 21.84, '#258952'], ['Phosphor (P₂O₅)', 0.72, '#f59e0b'], ['Kalium (K₂O)', 23.73, '#2563eb']]);
+        drawSingleChart('chartNpkVs', [['Stickstoff (N)', 14.68, '#258952'], ['Phosphor (P₂O₅)', 0.48, '#f59e0b'], ['Kalium (K₂O)', 18.93, '#2563eb']]);
+      }
+
+      // Wetter & Ecowitt
+      function weatherIcon(code) {
+        if (code === 0) return ['☀️', 'Sonnig'];
+        if (code <= 3) return ['⛅', 'Wolkig'];
+        if (code <= 48) return ['☁️', 'Nebel'];
+        if (code <= 67 || (code >= 80 && code <= 82)) return ['🌧️', 'Regen'];
+        if (code <= 77 || (code >= 85 && code <= 86)) return ['❄️', 'Schnee'];
+        if (code >= 95) return ['⛈️', 'Gewitter'];
+        return ['🌤️', 'Wechselhaft'];
+      }
+
+      function renderEcowittInputs() {
+        document.getElementById('ecoAppKey').value = state.ecowittApi.appKey || '';
+        document.getElementById('ecoApiKey').value = state.ecowittApi.apiKey || '';
+        document.getElementById('ecoMac').value = state.ecowittApi.mac || '';
+        document.getElementById('ecoOutdoor').value = state.ecowitt.outdoor || '';
+        document.getElementById('ecoSoil').value = state.ecowitt.soil || '';
+        document.getElementById('ecoCh2').value = state.ecowitt.ch2 || '';
+        document.getElementById('ecoIndoor').value = state.ecowitt.indoor || '';
+        document.getElementById('ecoDewVpd').value = state.ecowitt.dewVpd || '';
+        document.getElementById('ecoSolar').value = state.ecowitt.solar || '';
+        document.getElementById('ecoWind').value = state.ecowitt.wind || '';
+        document.getElementById('ecoPressure').value = state.ecowitt.pressure || '';
+        document.getElementById('ecoRain').value = state.ecowitt.rain || '';
+      }
+
+      function readEcowittInputs() {
+        state.ecowittApi = {
+          appKey: document.getElementById('ecoAppKey').value.trim(),
+          apiKey: document.getElementById('ecoApiKey').value.trim(),
+          mac: document.getElementById('ecoMac').value.trim()
+        };
+        state.ecowitt = {
+          outdoor: document.getElementById('ecoOutdoor').value.trim(),
+          soil: document.getElementById('ecoSoil').value.trim(),
+          ch2: document.getElementById('ecoCh2').value.trim(),
+          indoor: document.getElementById('ecoIndoor').value.trim(),
+          dewVpd: document.getElementById('ecoDewVpd').value.trim(),
+          solar: document.getElementById('ecoSolar').value.trim(),
+          wind: document.getElementById('ecoWind').value.trim(),
+          pressure: document.getElementById('ecoPressure').value.trim(),
+          rain: document.getElementById('ecoRain').value.trim()
+        };
+      }
+
+      function renderForecast() {
+        const grid = document.getElementById('forecastGrid');
+        if (!state.forecast.length) return;
+        grid.innerHTML = state.forecast.map(d => {
+          const [icon, label] = weatherIcon(d.code);
+          return `<div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-center space-y-1">
+            <div class="text-xs font-bold text-slate-300">${d.date.split('-').reverse().slice(0, 2).join('.')}</div>
+            <div class="text-3xl py-1">${icon}</div>
+            <div class="text-[11px] font-medium text-slate-400">${label}</div>
+            <div class="text-sm font-extrabold text-white tabular-nums">${Math.round(d.tMax)}° / <span class="text-sky-400">${Math.round(d.tMin)}°</span></div>
+            <div class="text-[11px] text-slate-400">💧 ${d.rain.toFixed(1).replace('.', ',')} mm</div>
+          </div>`;
+        }).join('');
+      }
+
+      // Gemini Kopieren
+      function renderGemini() {
+        const lines = ['Rasenplaner 2027 – Dorf Tirol (~600 m, 31 m²)'];
+        if (document.getElementById('chkGeminiFert').checked) {
+          lines.push('', 'Granulat-Bilanz (max. 15 g/m² Spoonfeeding):',
+            '- Sonne & HS (21 m²): N 21,84 g/m² | P₂O₅ 0,72 g/m² | K₂O 23,73 g/m² | N:K₂O 1:1,09',
+            '- Vollschatten (10 m²): N 14,68 g/m² | P₂O₅ 0,48 g/m² | K₂O 18,93 g/m² | N:K₂O 1:1,29');
+        }
+        if (document.getElementById('chkGeminiGts').checked) {
+          const done = state.tasks.filter(t => t.done).length;
+          lines.push('', `GTS-Zähler: ${document.getElementById('gtsWeightedValue').textContent}`, `Fortschritt: ${done} / ${state.tasks.length} Termine erledigt`);
+        }
+        if (document.getElementById('chkGeminiEco').checked) {
+          lines.push('', 'Ecowitt-Sensordaten:',
+            `Outdoor: ${state.ecowitt.outdoor || '—'} | Boden: ${state.ecowitt.soil || '—'} | CH2: ${state.ecowitt.ch2 || '—'}`,
+            `Indoor: ${state.ecowitt.indoor || '—'} | Taupunkt/VPD: ${state.ecowitt.dewVpd || '—'} | Regen: ${state.ecowitt.rain || '—'}`);
+        }
+        if (document.getElementById('chkGeminiFc').checked && state.forecast.length) {
+          lines.push('', '5-Tage-Wettervorhersage (Dorf Tirol):');
+          state.forecast.forEach(d => lines.push(`- ${d.date}: ${Math.round(d.tMax)}°/${Math.round(d.tMin)}°C, Regen ${d.rain.toFixed(1)} mm`));
+        }
+        lines.push('', 'Meine Frage an Gemini: ');
+        document.getElementById('geminiCopyPreview').value = lines.join('\n');
+      }
+
       function renderAll() {
-        renderKpis(); renderGts(); renderCalendar(); renderGranules(); renderLiquids();
-        renderInventory(); renderCharts(); renderGemini(); renderEcowitt(); renderForecast();
+        renderHeader();
+        renderGts();
+        renderMonthCalendar();
+        renderTables();
+        renderCharts();
+        renderEcowittInputs();
+        renderForecast();
+        renderGemini();
       }
 
       // Tabs
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-tab');
-        document.querySelectorAll('.tab-btn').forEach(b => {
-          b.classList.remove('bg-turf-600', 'text-white', 'shadow-sm');
-          b.classList.add('text-slate-300', 'hover:bg-slate-800');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('bg-turf-600', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-300', 'hover:bg-slate-800');
+          });
+          btn.classList.add('bg-turf-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'hover:bg-slate-800');
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
+          if (target === 'granules' || target === 'charts') setTimeout(renderCharts, 30);
+          if (target === 'gemini') renderGemini();
         });
-        btn.classList.add('bg-turf-600', 'text-white', 'shadow-sm');
-        btn.classList.remove('text-slate-300', 'hover:bg-slate-800');
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${id}`));
-        if (id === 'granules' || id === 'charts') setTimeout(renderCharts, 30);
-        if (id === 'gemini') renderGemini();
-      }));
-      document.getElementById('btnJumpCharts').addEventListener('click', () => {
+      });
+      document.getElementById('btnJumpToCharts').addEventListener('click', () => {
         document.querySelector('.tab-btn[data-tab="charts"]').click();
         document.getElementById('tab-charts').scrollIntoView({ behavior: 'smooth' });
       });
 
-      // Modal Events
+      // Kalender Navigation & Filter
+      document.getElementById('btnPrevMonth').addEventListener('click', () => { state.calMonth = state.calMonth > 1 ? state.calMonth - 1 : 12; saveState(); renderMonthCalendar(); });
+      document.getElementById('btnNextMonth').addEventListener('click', () => { state.calMonth = state.calMonth < 12 ? state.calMonth + 1 : 1; saveState(); renderMonthCalendar(); });
+      document.getElementById('filterMonth').addEventListener('change', renderTables);
+      document.getElementById('filterSearch').addEventListener('input', renderTables);
+
+      // Modal Events (inkl. ESC & Klick auf Hintergrund)
       document.getElementById('btnCloseModal').addEventListener('click', closeModal);
       document.getElementById('btnCancelModal').addEventListener('click', closeModal);
       document.getElementById('editModal').addEventListener('click', e => { if (e.target.id === 'editModal') closeModal(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
       document.getElementById('btnSaveModal').addEventListener('click', () => {
-        const t = state.tasks.find(x => x.id === document.getElementById('editTaskId').value);
-        if (!t) return;
-        t.month = Number(document.getElementById('editTaskMonth').value);
-        t.date = document.getElementById('editTaskDate').value;
-        t.window = document.getElementById('editTaskWindow').value;
-        t.title = document.getElementById('editTaskTitle').value;
-        t.note = document.getElementById('editTaskNote').value;
-        t.recipe = document.getElementById('editTaskRecipe').value;
-        t.done = document.getElementById('editTaskDone').checked;
-        saveState(); closeModal(); renderAll(); showToast('Termin & Rezept gespeichert.', 'success');
+        const id = document.getElementById('editTaskId').value;
+        const dateVal = document.getElementById('editTaskDate').value || '2027-01-01';
+        const monthVal = Number(dateVal.split('-')[1]) || Number(document.getElementById('editTaskMonth').value);
+        const titleVal = document.getElementById('editTaskTitle').value.trim();
+        if (!titleVal) {
+          showToast('Bitte einen Titel / eine Maßnahme eingeben.', 'error');
+          return;
+        }
+        const categoryVal = document.getElementById('editTaskCategory').value;
+        const payload = {
+          month: monthVal,
+          date: dateVal,
+          window: document.getElementById('editTaskWindow').value.trim(),
+          category: categoryVal,
+          title: titleVal,
+          note: document.getElementById('editTaskNote').value.trim(),
+          recipe: document.getElementById('editTaskRecipe').value,
+          done: document.getElementById('editTaskDone').checked
+        };
+        if (id) {
+          const t = state.tasks.find(x => x.id === id);
+          if (!t) return;
+          Object.assign(t, payload);
+          showToast('Termin & Rezept gespeichert.', 'success');
+        } else {
+          state.tasks.push(Object.assign({ id: 't_' + Date.now() }, payload));
+          showToast(`Neuer Termin am ${dateVal.split('-').reverse().join('.')} hinzugefügt.`, 'success');
+        }
+        saveState(); closeModal(); renderAll();
+      });
+      document.getElementById('btnDeleteModal').addEventListener('click', () => {
+        const id = document.getElementById('editTaskId').value;
+        if (!id) return;
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        saveState(); closeModal(); renderAll(); showToast('Termin gelöscht.');
       });
 
-      // GTS & Kalender
-      document.getElementById('gtsStart').addEventListener('change', e => { state.gts.start = e.target.value; saveState(); renderGts(); });
-      document.getElementById('gtsEnd').addEventListener('change', e => { state.gts.end = e.target.value; saveState(); renderGts(); });
-      document.getElementById('gtsTarget').addEventListener('change', e => { state.gts.target = Number(e.target.value) || 200; saveState(); renderGts(); });
+      // GTS Events
+      document.getElementById('gtsStartDate').addEventListener('change', e => { state.gts.startDate = e.target.value; saveState(); renderGts(); });
+      document.getElementById('gtsEndDate').addEventListener('change', e => { state.gts.endDate = e.target.value; saveState(); renderGts(); });
+      document.getElementById('gtsTargetInput').addEventListener('change', e => { state.gts.target = Number(e.target.value) || 130; saveState(); renderGts(); });
       document.getElementById('btnGtsAdd').addEventListener('click', () => {
-        const d = document.getElementById('gtsEnd').value || '2027-01-01', t = Number(document.getElementById('gtsTemp').value);
-        if (Number.isNaN(t)) return showToast('Bitte Tagesmittel (°C) eingeben.', 'error');
-        state.gts.entries = state.gts.entries.filter(x => x.date !== d); state.gts.entries.push({ date: d, temp: t });
-        document.getElementById('gtsTemp').value = ''; saveState(); renderGts(); renderGemini(); showToast('GTS-Wert addiert.', 'success');
+        const d = document.getElementById('gtsEndDate').value || '2027-01-01';
+        const temp = Number(document.getElementById('gtsTempInput').value);
+        if (Number.isNaN(temp)) { showToast('Bitte Tagesmittel eingeben.', 'error'); return; }
+        state.gts.entries = state.gts.entries.filter(x => x.date !== d);
+        state.gts.entries.push({ date: d, temp });
+        document.getElementById('gtsTempInput').value = '';
+        saveState(); renderGts(); renderGemini(); showToast('GTS-Tageswert gespeichert.', 'success');
       });
-      document.getElementById('btnGtsReset').addEventListener('click', () => { state.gts.entries = []; saveState(); renderGts(); showToast('GTS auf 0 gesetzt.'); });
-      document.getElementById('btnCalPrev').addEventListener('click', () => { if (state.calMonth > 1) { state.calMonth--; saveState(); renderCalendar(); } });
-      document.getElementById('btnCalNext').addEventListener('click', () => { if (state.calMonth < 12) { state.calMonth++; saveState(); renderCalendar(); } });
-      document.getElementById('calMonthSelect').addEventListener('change', e => { state.calMonth = Number(e.target.value); saveState(); renderCalendar(); });
-      document.getElementById('filterMonth').addEventListener('change', renderCalendar);
-      document.getElementById('invSearch').addEventListener('input', renderInventory);
-      document.querySelectorAll('.gem-chk').forEach(c => c.addEventListener('change', renderGemini));
-      document.getElementById('btnCopyGemini').addEventListener('click', () => {
-        const el = document.getElementById('geminiPreview'); el.select(); el.setSelectionRange(0, el.value.length);
-        showToast(document.execCommand('copy') ? 'Für Gemini kopiert!' : 'Bitte manuell kopieren.', 'success');
+      document.getElementById('btnGtsReset').addEventListener('click', () => { state.gts.entries = []; saveState(); renderGts(); renderGemini(); showToast('GTS auf 0 gesetzt.'); });
+
+      // Gemini Events
+      document.querySelectorAll('.gemini-opt').forEach(c => c.addEventListener('change', renderGemini));
+      document.getElementById('btnCopyForGemini').addEventListener('click', () => {
+        const el = document.getElementById('geminiCopyPreview');
+        el.select(); el.setSelectionRange(0, el.value.length);
+        const ok = document.execCommand('copy');
+        showToast(ok ? 'Für Gemini kopiert!' : 'Bitte manuell kopieren.', ok ? 'success' : 'error');
       });
 
-      // Ecowitt & Wetter
-      document.getElementById('btnEcoSave').addEventListener('click', () => saveEcowitt(true));
-      document.querySelectorAll('.eco-inp').forEach(i => i.addEventListener('change', () => saveEcowitt(false)));
-      document.getElementById('btnEcoFetch').addEventListener('click', async () => {
-        saveEcowitt(false);
-        const { appKey, apiKey, mac } = state.ecowittApi;
-        if (!appKey || !apiKey || !mac) return showToast('Bitte Keys und MAC-Adresse eingeben.', 'error');
+      // Ecowitt Events
+      document.getElementById('btnEcowittSave').addEventListener('click', () => {
+        readEcowittInputs(); saveState(); renderGemini(); showToast('Ecowitt-Daten gespeichert.', 'success');
+      });
+      document.getElementById('btnEcowittFetch').addEventListener('click', async () => {
+        readEcowittInputs();
+        if (!state.ecowittApi.appKey || !state.ecowittApi.apiKey || !state.ecowittApi.mac) {
+          showToast('Bitte Application Key, API Key & MAC eintragen.', 'error'); return;
+        }
         try {
-          const res = await fetch(`https://api.ecowitt.net/api/v3/device/real_time?application_key=${encodeURIComponent(appKey)}&api_key=${encodeURIComponent(apiKey)}&mac=${encodeURIComponent(mac)}&call_back=all`);
+          const url = `https://api.ecowitt.net/api/v3/device/real_time?application_key=${encodeURIComponent(state.ecowittApi.appKey)}&api_key=${encodeURIComponent(state.ecowittApi.apiKey)}&mac=${encodeURIComponent(state.ecowittApi.mac)}&call_back=all`;
+          const res = await fetch(url);
           const json = await res.json();
-          if (json.code !== 0 || !json.data) throw new Error();
-          const d = json.data;
-          if (d.outdoor?.temperature?.value) state.ecowitt.outdoor = `${d.outdoor.temperature.value}°C / ${d.outdoor.humidity?.value || '—'}%`;
-          if (d.soil_ch1?.temperature?.value) state.ecowitt.soil1 = `${d.soil_ch1.temperature.value}°C / ${d.soil_ch1.soilmoisture?.value || '—'}%`;
-          if (d.soil_ch2?.soilmoisture?.value) state.ecowitt.soil2 = `${d.soil_ch2.soilmoisture.value}%`;
-          if (d.indoor?.temperature?.value) state.ecowitt.indoor = `${d.indoor.temperature.value}°C / ${d.indoor.humidity?.value || '—'}%`;
-          if (d.outdoor?.dew_point?.value) state.ecowitt.dewVpd = `${d.outdoor.dew_point.value}°C / VPD ${d.outdoor.vpd?.value || '—'}`;
-          if (d.solar_and_uvi?.solar?.value) state.ecowitt.solar = `${d.solar_and_uvi.solar.value} W/m² · UV ${d.solar_and_uvi.uvi?.value || '0'}`;
-          if (d.wind?.wind_speed?.value) state.ecowitt.wind = `${d.wind.wind_speed.value} / Böen ${d.wind.wind_gust?.value || '—'}`;
-          if (d.pressure?.relative?.value) state.ecowitt.pressure = d.pressure.relative.value;
-          if (d.rainfall?.daily?.value) state.ecowitt.rainDay = d.rainfall.daily.value;
-          if (d.rainfall?.yearly?.value) state.ecowitt.rainYear = d.rainfall.yearly.value;
-          state.ecowitt.lastSaved = new Date().toLocaleString('de-DE');
-          saveState(); renderEcowitt(); renderGemini(); showToast('Ecowitt live aktualisiert!', 'success');
-        } catch (e) { showToast('Ecowitt-Abruf fehlgeschlagen.', 'error'); }
+          const d = json && json.data;
+          if (!d) throw new Error('Keine Daten');
+          if (d.outdoor) state.ecowitt.outdoor = `${d.outdoor.temperature?.value || '—'} °F / ${d.outdoor.humidity?.value || '—'} %`;
+          if (d.indoor) state.ecowitt.indoor = `${d.indoor.temperature?.value || '—'} °F / ${d.indoor.humidity?.value || '—'} %`;
+          if (d.pressure) state.ecowitt.pressure = `${d.pressure.relative?.value || '—'} inHg`;
+          saveState(); renderEcowittInputs(); renderGemini(); showToast('Ecowitt API aktualisiert!', 'success');
+        } catch (err) {
+          showToast('Ecowitt-Abruf fehlgeschlagen (Zugangsdaten/CORS prüfen).', 'error');
+        }
       });
 
-      document.getElementById('btnFetchWeather').addEventListener('click', async () => {
+      // Open-Meteo 5-Tage-Wettervorhersage (Dorf Tirol)
+      document.getElementById('btnFetchForecast').addEventListener('click', async () => {
         try {
-          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.69&longitude=11.15&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBerlin&forecast_days=5');
-          const dl = (await res.json()).daily;
-          state.forecast = dl.time.map((dt, i) => ({
-            date: dt.split('-').reverse().join('.').slice(0, 6), ...wInfo(dl.weather_code[i]),
-            min: Math.round(dl.temperature_2m_min[i]), max: Math.round(dl.temperature_2m_max[i]),
-            prob: dl.precipitation_probability_max[i] || 0
+          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=46.69&longitude=11.15&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FBerlin&forecast_days=5');
+          const data = await res.json();
+          if (!data.daily) throw new Error('Keine Vorhersagedaten');
+          state.forecast = data.daily.time.map((date, i) => ({
+            date,
+            code: data.daily.weather_code[i],
+            tMax: data.daily.temperature_2m_max[i],
+            tMin: data.daily.temperature_2m_min[i],
+            rain: data.daily.precipitation_sum[i] || 0
           }));
           saveState(); renderForecast(); renderGemini(); showToast('5-Tage-Wetter aktualisiert!', 'success');
-        } catch (e) { showToast('Wetter-Abruf fehlgeschlagen.', 'error'); }
+        } catch (err) {
+          showToast('Wetter konnte nicht geladen werden.', 'error');
+        }
       });
 
       // Export / Import / Reset
-      document.getElementById('btnResetAll').addEventListener('click', () => { state = createDefaultState(); saveState(); renderAll(); showToast('Standardplan 2027 geladen.', 'success'); });
       document.getElementById('btnExportJson').addEventListener('click', () => {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-        a.download = 'rasenplaner_2027_dorf_tirol.json'; a.click(); showToast('JSON exportiert.', 'success');
+        readEcowittInputs();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rasenplaner_2027_dorf_tirol.json'; a.click();
+        showToast('JSON exportiert.', 'success');
       });
       document.getElementById('btnExportCsv').addEventListener('click', () => {
-        const rows = [['Datum', 'Kategorie', 'Titel', 'Erledigt', 'Hinweis'].join(';'), ...state.tasks.map(t => [t.date, t.category, t.title, t.done ? 'JA' : 'NEIN', t.note].map(c => `"${String(c).replace(/"/g, '""')}"`).join(';'))];
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
-        a.download = 'rasenplaner_2027_dorf_tirol.csv'; a.click(); showToast('CSV exportiert.', 'success');
+        const rows = ['Datum;Zeitfenster;Kategorie;Titel;Erledigt;Hinweis', ...state.tasks.map(t => `${t.date};${t.window};${t.category};"${t.title}";${t.done ? 'JA' : 'NEIN'};"${t.note}"`)];
+        const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rasenplaner_2027_dorf_tirol.csv'; a.click();
+        showToast('CSV exportiert.', 'success');
       });
-      document.getElementById('importJsonInput').addEventListener('change', e => {
-        const f = e.target.files?.[0]; if (!f) return;
+      document.getElementById('importFileInput').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
         const r = new FileReader();
         r.onload = ev => {
           try {
-            const p = JSON.parse(String(ev.target.result)), d = createDefaultState();
-            state = Object.assign({}, d, p, { ecowittApi: Object.assign({}, d.ecowittApi, p.ecowittApi || {}), ecowitt: Object.assign({}, d.ecowitt, p.ecowitt || {}) });
+            const p = JSON.parse(String(ev.target.result || '{}'));
+            const d = createDefaultState();
+            state = {
+              calMonth: p.calMonth >= 1 && p.calMonth <= 12 ? p.calMonth : 1,
+              tasks: Array.isArray(p.tasks) && p.tasks.length ? p.tasks : d.tasks,
+              gts: Object.assign({}, d.gts, p.gts || {}),
+              ecowittApi: Object.assign({}, d.ecowittApi, p.ecowittApi || {}),
+              ecowitt: Object.assign({}, d.ecowitt, p.ecowitt || {}),
+              forecast: Array.isArray(p.forecast) ? p.forecast : []
+            };
             saveState(); renderAll(); showToast('JSON importiert!', 'success');
-          } catch (err) { showToast('Import fehlgeschlagen.', 'error'); } finally { e.target.value = ''; }
+          } catch (err) { showToast('Import fehlgeschlagen.', 'error'); }
+          e.target.value = '';
         };
         r.readAsText(f);
       });
-
-      window.addEventListener('resize', () => {
-        if (!document.getElementById('tab-granules').classList.contains('hidden') || !document.getElementById('tab-charts').classList.contains('hidden')) renderCharts();
+      document.getElementById('btnResetDefaults').addEventListener('click', () => {
+        state = createDefaultState(); saveState(); renderAll(); showToast('Standardplan 2027 geladen.', 'success');
       });
 
+      window.addEventListener('resize', renderCharts);
       renderAll();
     })();
   </script>
