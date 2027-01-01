@@ -503,6 +503,33 @@
           </ul>
         </article>
       </div>
+
+      <!-- Einzelne Flüssig-, Tankmix-, Bundle- & Biologie-Termine 2027 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-4 sm:px-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white">Einzelne Flüssig-, Tankmix- &amp; Biologie-Termine 2027</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Alle Nicht-Granulat-Maßnahmen inkl. Bodenbundle (beim Einwässern) im Überblick – Haken sind mit dem Jahreskalender synchron.</p>
+          </div>
+          <span id="liquidCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 tabular-nums">0 Termine</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 text-xs uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-3 w-12 text-center">OK</th>
+                <th class="py-3 px-3">Termin</th>
+                <th class="py-3 px-3">Art</th>
+                <th class="py-3 px-3">Maßnahme / Tankmix</th>
+                <th class="py-3 px-3">Sonne &amp; HS</th>
+                <th class="py-3 px-3">Vollschatten</th>
+                <th class="py-3 px-3">Hinweise</th>
+              </tr>
+            </thead>
+            <tbody id="liquidTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
@@ -1444,11 +1471,90 @@
         renderGts();
         renderCalendarTable();
         renderGranuleTab();
+        renderLiquidTab();
         renderInventoryTab();
         renderCharts();
         renderGeminiCopyPreview();
       }
 
+      // ================= Flüssig, Tankmix & Biologie (Einzeltabelle) =================
+      function renderLiquidTab() {
+        const tbody = document.getElementById('liquidTableBody');
+        const badge = document.getElementById('liquidCountBadge');
+        if (!tbody) return;
+
+        const shsArea = getShsArea();
+        const vsArea = getVsArea();
+        const rows = [];
+
+        for (const ev of state.events) {
+          const isDone = state.completedIds.includes(ev.id);
+          if (!ev.granule) {
+            rows.push({
+              id: ev.id,
+              isDone,
+              window: ev.window,
+              category: ev.category,
+              title: ev.title,
+              shsDetail: ev.shsDetail || '—',
+              vsDetail: ev.vsDetail || '—',
+              note: ev.note || ''
+            });
+          } else if (ev.granule.hasBundle) {
+            rows.push({
+              id: ev.id,
+              isDone,
+              window: ev.window,
+              category: 'Bundle',
+              title: `Bodenbundle (${ev.granule.bundleIndex}) – mit Granulat einwässern`,
+              shsDetail: `${formatNum(shsArea, 1)} l`,
+              vsDetail: `${formatNum(vsArea, 1)} l`,
+              note: `LiqHumus 18 (${formatNum(state.areas.sun + state.areas.halfShade + state.areas.fullShade, 1)} ml) + Fulvagra 25 + HuminIron Fe + Water X`
+            });
+          }
+        }
+
+        if (badge) badge.textContent = `${rows.length} Termine`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 px-4 text-center text-sm text-slate-500">Keine Flüssig- oder Biologie-Termine vorhanden.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows.map(r => {
+          const catBadge = r.category === 'Bundle'
+            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-200">Bundle</span>`
+            : getCategoryBadge(r.category);
+          const rowTone = r.isDone
+            ? 'bg-turf-50/50 dark:bg-turf-950/20 text-slate-400 dark:text-slate-500'
+            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40';
+          return `
+            <tr class="${rowTone} transition-colors">
+              <td class="py-3 px-3 text-center align-top">
+                <input type="checkbox" data-event-id="${r.id}" ${r.isDone ? 'checked' : ''} class="liquid-check w-4 h-4 rounded border-slate-300 text-turf-600 focus:ring-turf-500 cursor-pointer" />
+              </td>
+              <td class="py-3 px-3 font-medium whitespace-nowrap align-top ${r.isDone ? 'line-through' : ''}">${r.window}</td>
+              <td class="py-3 px-3 align-top">${catBadge}</td>
+              <td class="py-3 px-3 font-semibold align-top ${r.isDone ? 'line-through' : ''}">${r.title}</td>
+              <td class="py-3 px-3 align-top text-xs sm:text-sm tabular-nums">${r.shsDetail}</td>
+              <td class="py-3 px-3 align-top text-xs sm:text-sm tabular-nums">${r.vsDetail}</td>
+              <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-400 align-top">${r.note}</td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('.liquid-check').forEach(chk => {
+          chk.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-event-id');
+            if (e.target.checked) {
+              if (!state.completedIds.includes(id)) state.completedIds.push(id);
+            } else {
+              state.completedIds = state.completedIds.filter(x => x !== id);
+            }
+            saveState();
+            renderAll();
+          });
+        });
+      }
       // Tabs umschalten
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
