@@ -1654,11 +1654,36 @@
           if (d.soil_ch3?.soilmoisture) state.ecowitt.soil3 = v(d.soil_ch3.soilmoisture);
           if (d.soil_ch4?.soilmoisture) state.ecowitt.soil4 = v(d.soil_ch4.soilmoisture);
           const soilTempVal =
-            d.temp_and_humidity_ch1?.temperature ||
+            d.temp_only_ch1?.temperature ||
             d.soil_temp_ch1?.temperature ||
+            d.temp_and_humidity_ch1?.temperature ||
             d.temp_ch1?.temperature ||
-            d.soil_ch1?.temperature;
-          if (soilTempVal) state.ecowitt.soilTemp1 = v(soilTempVal);
+            d.soil_ch1?.temperature ||
+            d.soil_ch1?.soiltemp ||
+            d.tf_ch1?.temperature ||
+            d.temp_ch1?.tf ||
+            (d.temp_only_ch1 && d.temp_only_ch1.value !== undefined ? d.temp_only_ch1 : null);
+          if (soilTempVal) {
+            state.ecowitt.soilTemp1 = v(soilTempVal);
+          } else {
+            // Fallback: irgendein Schlüssel mit "soil" + "temp" oder "tf_ch" oder "ch1"
+            let foundTemp = '';
+            for (const [k, obj] of Object.entries(d)) {
+              if (/soil.*temp|tf_ch1|temp.*ch1|ch1.*temp/i.test(k) && obj && typeof obj === 'object') {
+                const candidate = obj.temperature || obj.soiltemp || obj.tf || obj;
+                if (candidate && candidate.value !== undefined) {
+                  foundTemp = v(candidate);
+                  break;
+                }
+              }
+            }
+            if (foundTemp) {
+              state.ecowitt.soilTemp1 = foundTemp;
+            } else {
+              const keysHint = Object.keys(d).filter(k => /ch1|soil|temp|tf/i.test(k)).join(', ');
+              showToast(`BodenTemp CH1 nicht gefunden. Keys: ${keysHint || 'keine'}`, 'error');
+            }
+          }
           if (d.temp_and_humidity_ch2) {
             state.ecowitt.ch2 = `${v(d.temp_and_humidity_ch2.temperature)} · ${v(d.temp_and_humidity_ch2.humidity)}`.trim();
           }
